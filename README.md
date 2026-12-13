@@ -48,6 +48,54 @@ between its own attempts, and `retries=0` takes one sample.
   owned by the `gpio` group. Restart the login session or service after
   changing group membership.
 
+The generated API reference is attached as `api-reference.md` to each
+[GitHub release](https://github.com/emirkmo/dht_pi/releases).
+
+## Maintainer instructions
+
+Each pull request and push to `master` runs the mocked API tests and verifies
+the source distribution and CPython 3.11–3.14 ARM64 wheels. Find the tested
+files, generated API reference, and `SHA256SUMS` in the workflow artifact
+named `build-<commit-sha>`. Builds before the first release tag use
+`0.1.4.dev0`. After the first release tag, commits without a release tag use
+a development version based on the most recent matching tag.
+
+Before tagging `v0.1.4`, download the candidate artifact from a successful
+`master` run and confirm repeated DHT22 readings on a Pi 3B+ running a 64-bit OS.
+As the intended service user, verify `SHA256SUMS`, then install the wheel
+that matches the Pi's Python version. For example, with CPython 3.11:
+
+```sh
+sha256sum --check SHA256SUMS
+uv venv --python 3.11 .candidate
+uv pip install --python .candidate/bin/python --no-build ./dht_pi-*-cp311-cp311-*aarch64.whl
+```
+
+Run the DHT22 example with `.candidate/bin/python`. Repeat it with at least
+two seconds between samples and confirm that the service user can read
+plausible humidity and temperature values without a GPIO access error.
+
+Confirm that immutable releases are enabled in the repository and that Settings
+→ Environments → `pypi` permits `v*` **tags**. Keep the existing PyPI trusted
+publisher for `emirkmo/dht_pi`, `publish.yml`, and the `pypi` environment.
+
+Tag the verified commit from the successful `master` run and push that tag:
+
+```sh
+git tag -a v0.1.4 <commit-sha> -m "Release dht-pi 0.1.4"
+git push origin refs/tags/v0.1.4
+```
+
+The tag workflow rebuilds and tests the tagged commit, attaches the tested
+files to a GitHub draft, and publishes the Python distributions through PyPI
+Trusted Publishing. Approve the `pypi` environment deployment when GitHub
+requests review. The workflow publishes the immutable GitHub release after
+the PyPI file set matches the staged checksums and an ARM64 install succeeds.
+
+If publication is interrupted, rerun the failed jobs. The workflow uses the
+existing staged assets, uploads any files missing from PyPI, and stops if a
+remote file differs from its staged checksum.
+
 ## Credits
 
 The original library was written by Tony DiCola for Adafruit Industries.

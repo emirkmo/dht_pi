@@ -1,0 +1,136 @@
+name: Publish a release tag
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify-tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      commit: ${{ steps.tag.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a release tag on a green master commit
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tags must match vX.Y.Z"
+            exit 1
+          fi
+          commit=$(git rev-parse HEAD)
+          test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$commit"
+          if ! git merge-base --is-ancestor "$commit" origin/master; then
+            echo "::error::The tag must point to a commit on master"
+            exit 1
+          fi
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=master&event=push&status=success&head_sha=$commit" --jq .total_count)
+          if [[ "$runs" == 0 ]]; then
+            echo "::error::Wait for Build and verify to succeed on master at $commit, then rerun this workflow"
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: verify-tag
+    uses: ./.github/workflows/build.yml
+
+  stage:
+    needs: [verify-tag, build]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Attach the tested bundle to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.verify-tag.outputs.commit }}
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact-id }}
+        run: python3 .github/scripts/release.py stage "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$COMMIT" --artifact-id "$ARTIFACT_ID"
+      # Draft releases are visible to the write-scoped staging job. Pass the
+      # downloaded draft assets to the read-scoped PyPI publisher.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staged-${{ github.sha }}
+          path: staged/
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: [verify-tag, stage]
+    environment: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: staged-${{ github.sha }}
+          path: staged
+      - name: Publish the missing staged distributions via PyPI Trusted Publishing
+        env:
+          COMMIT: ${{ needs.verify-tag.outputs.commit }}
+        run: python3 .github/scripts/release.py pypi "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$COMMIT"
+
+  verify-pypi:
+    needs: publish
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: false
+      - name: Install the PyPI release wheel with uv add
+        run: |
+          test "$(uname -m)" = aarch64
+          cd "$(mktemp -d)"
+          uv init --bare --python 3.11
+          uv --no-cache add --no-build "dht-pi==${GITHUB_REF_NAME#v}"
+          .venv/bin/python -I - "${GITHUB_REF_NAME#v}" <<'PY'
+          from importlib.machinery import ExtensionFileLoader
+          from importlib.metadata import version
+          import sys
+          from dht_pi import Raspberry_Pi_Driver
+
+          assert version("dht-pi") == sys.argv[1]
+          assert isinstance(Raspberry_Pi_Driver.__loader__, ExtensionFileLoader)
+          PY
+
+  release:
+    needs: [verify-tag, verify-pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the immutable GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.verify-tag.outputs.commit }}
+        run: python3 .github/scripts/release.py github "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$COMMIT"
