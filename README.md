@@ -1,82 +1,54 @@
-# DHT_PI 
-=======================
+# dht-pi
 
-Simplified & Modernized fork of Adafruit's Deprecated Python DHT Sensor Library, limited to
-currently supported versions of Raspberry PI (Pi 2+, but create an issue if you want a Pi 1 port).
-Provides a simple, safe, and typed reading of temperature and humidity
-from [DHT11, DHT22, AND AM2302 sensors](https://www.adafruit.com/products/385) via GPIO pins.
-
-For modern support by Adafruit, see their [CircuitPython libraries](https://learn.adafruit.com/dht-humidity-sensing-on-raspberry-pi-with-gdocs-logging/python-setup).
-
-However, this simple library following modern python packaging was created because
-`CircuitPython` is a convoluted Kitchen sink that is difficult to use. 
-I wouldn't recommend it.
-
-This fork is not affiliated with Adafruit in any way. All copyrights belong to them except
-for heavily modified or new code.
+Read humidity and temperature from DHT11, DHT22, and AM2302 sensors over GPIO
+on a Raspberry Pi. This library is based on Adafruit's
+[original Python DHT library](https://github.com/adafruit/Adafruit_Python_DHT).
 
 ## Installation
 
-You can install from Pypi using your favorite package manager (such as `pip` or `uv`).
-I recommend using [uv]()
+In a Python 3.11+ project on 64-bit Raspberry Pi OS, run:
 
 ```sh
-uv add dht_pi
-# pip install dht_pi
+uv add dht-pi
 ```
 
-Designed for Python 3.11+. Create an issue or PR if you want support/port for earlier 3.X versions.
-We don't even build for them.
+See the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/)
+if you need to install uv.
 
-## Usage
+## Reading a DHT22
 
-There is a safe class-based endpoint and a slightly less safe functional endpoint.
+Use the BCM GPIO number for your data pin. GPIO 12 is physical header pin 32
+on a Pi 3B+.
 
-```Python
-from dht_pi import Sensor, DHT11 # or DHT22, AM2302 or #SensorType and do SensorType.DHT11
+```python
+from dht_pi import DHT22, Sensor
 
-GPIO_PIN = 12 # Or whichever GPIO PIN you used for the data link
+sensor = Sensor(sensor=DHT22, pin=12)
+reading = sensor.read_retry()
 
-sensor = Sensor(sensor_type=DHT11, pin=GPIO_PIN) 
-reading = sensor.read_retry() 
-# Better to use `sensor.read_retry` instead of `sensor.read`, which gives `None` readings much more readily.
-print(reading.humidity, reading.temperature)
-
-# Equivalent, but easy to mix up the order:
-humidity, temperature = sensor.read_retry()
-print(humidity, temperature)
+if reading.humidity is None or reading.temperature is None:
+    print("DHT22 reading unavailable")
+else:
+    print(f"{reading.humidity:.1f}% RH, {reading.temperature:.1f} °C")
 ```
 
-Functional endpoint:
-```Python
-from dht_pi import SensorType, read_retry, read
+The functions `read(DHT22, 12)` and `read_retry(DHT22, 12)` return the same
+`Reading` type as the class methods. You can unpack it as
+`humidity, temperature = reading`. Each call starts a fresh sample. Allow at
+least two seconds between samples of the same sensor. `read_retry()` waits
+between its own attempts, and `retries=0` takes one sample.
 
-GPIO_PIN = 12 # Or whichever GPIO PIN you used for the data link
-reading = read_retry(sensor=SensorType.DHT22, pin=GPIO_PIN)
+## GPIO troubleshooting
 
-# Most dangerous:
-humidity, temperature = read(sensor=SensorType.DHT22.value, pin=GPIO_PIN)
-```
+- For unavailable readings, check the selected sensor model, BCM pin number,
+  wiring, common ground, and the data-line pull-up specified for your sensor
+  or module.
+- For GPIO access errors, check that `/dev/gpiomem` exists and that the user
+  running the program can read and write it. On Raspberry Pi OS it is typically
+  owned by the `gpio` group. Restart the login session or service after
+  changing group membership.
 
-## Running directly on a Raspberry Pi
+## Credits
 
-Ensure that your Pi can compile and download Python extensions (such as with `pip`).
-Modern Raspbian ships with Python 3.11 and `pip`.
-I would still recommend [uv](https://docs.astral.sh/uv/getting-started/installation/)
-(Technically, you can even install `uv` via `pip`).
-Then simply run:
-
-Upcoming:
-- Shell scripts.
-
-Note: Below is from the original repo
-
-## Original Author
-
-Adafruit invests time and resources providing this open source code, please
-support Adafruit and open-source hardware by purchasing products from Adafruit!
-
-Written by Tony DiCola for Adafruit Industries.
-
-MIT license, all text above must be included in any redistribution
-(?: The license doesn't mention this, but I left this part in here as well as links to Adafruit)
+The original library was written by Tony DiCola for Adafruit Industries.
+See [LICENSE](LICENSE) for its MIT license.
