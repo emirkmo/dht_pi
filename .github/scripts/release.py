@@ -82,8 +82,11 @@ def verify_bundle(directory, version):
 
 
 def find_release(repo, tag):
-    pages = json.loads(gh("api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"))
-    return next((release for page in pages for release in page if release["tag_name"] == tag), None)
+    matches = gh(
+        "api", "--paginate", f"repos/{repo}/releases?per_page=100",
+        "--jq", f".[] | select(.tag_name == {json.dumps(tag)}) | @json",
+    ).splitlines()
+    return json.loads(matches[0]) if matches else None
 
 
 def download_release(repo, tag, directory):
