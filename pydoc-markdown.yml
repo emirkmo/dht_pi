@@ -5,7 +5,7 @@ loaders:
 processors:
   - type: filter
     documented_only: false
-    expression: not name.startswith('_') and default()
+    expression: not name.startswith('_') and type(obj).__name__ != 'Indirection' and default()
     skip_empty_modules: true
   - type: smart
   - type: crossref
