@@ -48,12 +48,31 @@ Raise ambiguities for review before altering them. Use the standard library
 and keep configuration, timing and driver details out of consumer examples.
 The rig substitutes the native module and time.sleep before package import.
 
-The current decoder validates one checksum over the complete frame and
-provides no per-field validity. A zero payload on failure cannot establish a
-valid temperature. Revisit partial recovery if a future driver supplies that
-information. The current binding produces an integer status and two floats.
-Malformed tuples, missing fields, NaN and infinity are outside the sensor
-simulation contract. No per-sample Python schema validation is required.
+## Driver and sampling policy for review
+
+Use the structural Driver protocol in drivers.py as the test-side specification.
+A driver accepts two positional integers and returns a status, humidity and
+temperature. A module, a Python instance or a compiled binding can satisfy
+that contract. Consumers need no registration or base class.
+
+The proposed optional keyword driver= selects a backend for Sensor, read or
+read_retry. The usual Pi calls require no extra arguments. For advanced
+single attempts, read with an explicitly supplied custom driver forwards its
+integer model code to that driver. An unknown code must never silently fall
+back to the Pi driver. The example code 731 belongs only to the test device.
+The scope of custom model codes on the convenience APIs is open for review.
+
+The default strategy accepts the first successful frame containing either
+measurement. Return that frame immediately, preserving any missing field.
+Never merge frames. Timeout and checksum failures make the entire payload
+unavailable. The status-zero case with both fields absent is still open.
+Keep the stopping rule replaceable. Additional strategies and their public
+configuration syntax are deferred.
+
+The Pi decoder validates a whole frame and returns two floats. Partial
+success belongs to the custom driver examples. The native binding tests
+establish its tighter guarantees separately. No per-sample schema validation
+is required.
 
 Review before implementation whether invalid retry types and infinite delays
 should fail before acquisition, and whether the subclass hook is a supported

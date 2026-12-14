@@ -59,3 +59,17 @@ class Configuration(SensorRig):
         self.assertEqual(sensor.room, "kitchen")
         self.given(sample(51, 20))
         self.assert_sample(sensor.read(), 51, 20)
+
+    def test_default_setup_supports_each_published_sensor_model(self):
+        for model, code in ((self.api.DHT11, 11), (self.api.DHT22, 22),
+                            (self.api.AM2302, 22)):
+            with self.subTest(model=model):
+                self.given(sample(55, 21), sample(56, 22))
+                sensor = self.api.Sensor(sensor=model, pin=12)
+                self.assert_sample(sensor.read_retry(), 55, 21)
+                self.advance(2)
+                self.assert_sample(self.api.read_retry(model, 12), 56, 22)
+                self.assertEqual(self.attempts[-2:], [
+                    (self.now - 2, code, 12), (self.now, code, 12)
+                ])
+                self.advance(2)
