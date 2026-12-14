@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .reading import Reading, read, read_retry
+from .reading import Reading, _read, read_retry
 from .sensors import SensorType
 
 
@@ -21,7 +21,7 @@ class Sensor:
         if self.pin is None or int(self.pin) < 0 or int(self.pin) > 31:
             raise ValueError('Pin must be a valid GPIO number 0 to 31.')
         # Help typing noobs:
-        self.pin = int(self.pin) 
+        self.pin = int(self.pin)
         self.sensor = SensorType(self.sensor)
 
     def read(self) -> Reading:
@@ -31,7 +31,7 @@ class Sensor:
         errors raise RuntimeError. Leave at least two seconds between reads
         of the same sensor.
         """
-        return read(self.sensor, self.pin)
+        return _read(self.sensor.value, self.pin)
 
     def read_retry(self, retries: int = 15, delay_seconds: float = 2) -> Reading:
         """Take a fresh sample and retry transient failures.

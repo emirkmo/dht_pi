@@ -77,6 +77,28 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(self.driver.call_args_list, [call(22, 12)] * 3)
         self.assertEqual(self.sleep.call_args_list, [call(2.5)] * 2)
 
+    def test_retry_normalizes_the_pin_once_before_sampling(self):
+        class Pin:
+            conversions = 0
+
+            def __int__(self):
+                self.conversions += 1
+                return 12
+
+        pin = Pin()
+        self.driver.side_effect = [(-1, 0, 0), (-2, 0, 0), (0, 60, 20)]
+        self.assertEqual(read_retry(22, pin, retries=2), Reading(60, 20))
+        # Preserve the original two bounds checks and final int conversion.
+        self.assertEqual(pin.conversions, 3)
+        self.assertEqual(self.driver.call_args_list, [call(22, 12)] * 3)
+
+    def test_retry_preserves_friendly_pin_conversion(self):
+        self.driver.return_value = (0, 60, 20)
+        for pin in ("12", 12.9):
+            with self.subTest(pin=pin):
+                self.assertEqual(read_retry(DHT22, pin), Reading(60, 20))
+                self.driver.assert_called_with(22, 12)
+
     def test_exhaustion_counts_only_additional_attempts(self):
         self.driver.return_value = (-2, 0, 0)
         for retry in (self.sensor.read_retry, lambda **kwargs: read_retry(DHT22, 12, **kwargs)):

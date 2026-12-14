@@ -28,20 +28,20 @@ class DHTResult(IntEnum):
     DHT_ERROR_GPIO = -4
 
 
-def _validate_pin(pin: int) -> int:
-    if pin is None or not 0 <= int(pin) <= 31:
-        raise ValueError("Pin must be a valid GPIO number 0 to 31.")
-    return int(pin)
-
-
 def read(sensor: SensorType | int, pin: int) -> Reading:
     """Take a fresh sample from a sensor on a BCM GPIO pin.
 
     Accepts a SensorType or its integer value. A timeout or checksum error
     returns Reading(None, None). Hard driver errors raise RuntimeError.
-    Leave at least two seconds between successive reads of the same sensor.
+    Pin is an integer BCM GPIO number from 0 to 31. Leave at least two
+    seconds between successive reads of the same sensor.
     """
-    result, humidity, temperature = driver.read(SensorType(sensor).value, _validate_pin(pin))
+    sensor_value = sensor.value if isinstance(sensor, SensorType) else sensor
+    return _read(sensor_value, pin)
+
+
+def _read(sensor: int, pin: int) -> Reading:
+    result, humidity, temperature = driver.read(sensor, pin)
 
     match result:
         case DHTResult.DHT_SUCCESS:
@@ -65,17 +65,24 @@ def read_retry(
     Retries are additional attempts after the first read. Delay at least two
     seconds between attempts. Negative retry counts and shorter delays raise
     ValueError. Exhausted retries return Reading(None, None). Hard driver
-    errors raise RuntimeError immediately.
+    errors raise RuntimeError immediately. Pin is converted with int(),
+    allowing values such as "12", as in Sensor construction.
     """
     if retries < 0:
         raise ValueError("Retries must be non-negative.")
     if not delay_seconds >= 2:
         raise ValueError("DHT sensor retries must be at least two seconds apart.")
 
-    reading = read(sensor, pin)
+    sensor_value = SensorType(sensor).value
+    if pin is None or int(pin) < 0 or int(pin) > 31:
+        raise ValueError('Pin must be a valid GPIO number 0 to 31.')
+    # Help typing noobs:
+    pin_value = int(pin)
+
+    reading = _read(sensor_value, pin_value)
     for _ in range(retries):
         if reading.humidity is not None and reading.temperature is not None:
             break
         time.sleep(delay_seconds)
-        reading = read(sensor, pin)
+        reading = _read(sensor_value, pin_value)
     return reading
