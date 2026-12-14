@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import call, patch
 
-from dht_pi import DHT11, DHT22, Reading, Sensor, read, read_retry
+from dht_pi import DHT11, DHT22, DHTResult, Reading, Sensor, read, read_retry
 
 
 class ReadingTests(unittest.TestCase):
@@ -9,6 +9,22 @@ class ReadingTests(unittest.TestCase):
         self.driver = self.enterContext(patch("dht_pi.reading.driver.read"))
         self.sleep = self.enterContext(patch("dht_pi.reading.time.sleep"))
         self.sensor = Sensor(sensor=DHT22, pin=12)
+
+    def test_public_driver_statuses(self):
+        from dht_pi.reading import DHTResult as ReadingDHTResult
+
+        self.assertIs(DHTResult, ReadingDHTResult)
+        self.assertEqual(
+            {status.name: status.value for status in DHTResult},
+            {
+                "DHT_SUCCESS": 0,
+                "DHT_ERROR_TIMEOUT": -1,
+                "DHT_ERROR_CHECKSUM": -2,
+                "DHT_ERROR_ARGUMENT": -3,
+                "DHT_ERROR_GPIO": -4,
+            },
+        )
+        self.assertEqual(DHTResult.DHT_ERROR_GPIO, -4)
 
     def test_constructor(self):
         self.assertIs(self.sensor.sensor, DHT22)

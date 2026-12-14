@@ -18,10 +18,13 @@ class Reading(NamedTuple):
     temperature: float | None
 
 
-class _DHTResult(IntEnum):
+class DHTResult(IntEnum):
+    """Status codes returned by the native DHT driver."""
+
     DHT_SUCCESS = 0
     DHT_ERROR_TIMEOUT = -1
     DHT_ERROR_CHECKSUM = -2
+    DHT_ERROR_ARGUMENT = -3
     DHT_ERROR_GPIO = -4
 
 
@@ -41,12 +44,15 @@ def read(sensor: SensorType | int, pin: int) -> Reading:
     result, humidity, temperature = driver.read(SensorType(sensor).value, _validate_pin(pin))
 
     match result:
-        case _DHTResult.DHT_SUCCESS:
+        case DHTResult.DHT_SUCCESS:
             return Reading(humidity, temperature)
-        case _DHTResult.DHT_ERROR_CHECKSUM | _DHTResult.DHT_ERROR_TIMEOUT:
+        case DHTResult.DHT_ERROR_CHECKSUM | DHTResult.DHT_ERROR_TIMEOUT:
             return Reading(None, None)
-        case _DHTResult.DHT_ERROR_GPIO:
-            raise RuntimeError("Error accessing GPIO. Check access to /dev/gpiomem.")
+        case DHTResult.DHT_ERROR_GPIO:
+            raise RuntimeError(
+                'Error accessing GPIO. If `/dev/gpiomem` does not exist '
+                'run this program as root or sudo.'
+            )
         case _:
             raise RuntimeError(f"Error calling DHT driver read: {result}")
 
