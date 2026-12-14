@@ -1,0 +1,42 @@
+from drivers import Driver, ScriptedDriver
+from rig import SensorRig, sample
+
+
+class DriverSelection(SensorRig):
+    def test_driver_choice_is_local_to_each_sensor(self):
+        first = ScriptedDriver(sample(50, 20), sample(51, 21))
+        second = ScriptedDriver(sample(75, 12))
+        indoor = self.api.Sensor(sensor=self.api.DHT22, pin=12, driver=first)
+        outdoor = self.api.Sensor(sensor=self.api.DHT22, pin=12, driver=second)
+        self.given(sample(45, 17))
+
+        self.assert_sample(indoor.read(), 50, 20)
+        self.assert_sample(outdoor.read_retry(), 75, 12)
+        self.assert_sample(self.sensor().read(), 45, 17)
+        self.advance(2)
+        self.assert_sample(indoor.read_retry(), 51, 21)
+        self.assertEqual(self.attempts, [(0, 22, 12)])
+        self.assertEqual(first.requests, [(22, 12)] * 2)
+        self.assertEqual(second.requests, [(22, 12)])
+
+    def test_advanced_caller_can_address_a_driver_specific_model(self):
+        device = ScriptedDriver(sample(61, 19))
+        driver: Driver = device
+        result = self.api.read(731, 12, driver=driver)
+        self.assert_sample(result, 61, 19)
+        self.assertEqual(device.requests, [(731, 12)])
+        self.assertEqual(self.attempts, [])
+
+    def test_custom_driver_can_decline_a_model_without_native_fallback(self):
+        device = ScriptedDriver((-3, None, None))
+        with self.assertRaises(RuntimeError):
+            self.api.read(731, 12, driver=device)
+        self.assertEqual(device.requests, [(731, 12)])
+        self.assertEqual(self.attempts, [])
+
+    def test_unknown_status_identifies_the_failure_and_stops_retries(self):
+        device = ScriptedDriver((-99, None, None), sample(60, 18))
+        with self.assertRaisesRegex(RuntimeError, "-99"):
+            self.api.read_retry(self.api.DHT22, 12, driver=device)
+        self.assertEqual(device.requests, [(22, 12)])
+        self.assertEqual(self.now, 0)

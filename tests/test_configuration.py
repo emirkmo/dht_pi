@@ -22,7 +22,7 @@ class Configuration(SensorRig):
                     self.assertEqual(self.attempts[-1], (self.now, code, pin))
                     self.advance(2)
 
-    def test_unsupported_model_never_reaches_hardware(self):
+    def test_unknown_model_never_reaches_the_default_pi_driver(self):
         for entry in (self.api.Sensor, self.api.read, self.api.read_retry):
             for model in (0, 19, None):
                 with self.subTest(entry=entry, model=model):
