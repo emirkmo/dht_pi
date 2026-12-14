@@ -19,6 +19,19 @@ class ReadingTests(unittest.TestCase):
                 Sensor(sensor=sensor, pin=pin)
         self.driver.assert_not_called()
 
+    def test_constructor_preserves_pin_conversion_and_post_init_hook(self):
+        class CustomSensor(Sensor):
+            def __post_init__(self):
+                super().__post_init__()
+                self.initialized = True
+
+        for pin in ("12", 12.9):
+            with self.subTest(pin=pin):
+                sensor = CustomSensor(sensor=22, pin=pin)
+                self.assertEqual(sensor.pin, 12)
+                self.assertIs(sensor.sensor, DHT22)
+                self.assertTrue(sensor.initialized)
+
     def test_reads_have_named_fields_in_tuple_order_and_take_fresh_samples(self):
         self.driver.side_effect = [(0, 60 + sample, 20 + sample) for sample in range(4)]
         readings = (

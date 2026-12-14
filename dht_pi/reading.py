@@ -15,10 +15,7 @@ class Reading(NamedTuple):
     """
 
     humidity: float | None
-    """Relative humidity in percent."""
-
     temperature: float | None
-    """Temperature in degrees Celsius."""
 
 
 class _DHTResult(IntEnum):
