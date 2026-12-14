@@ -30,6 +30,10 @@ static PyObject* Raspberry_Pi_2_Driver_read(PyObject *self, PyObject *args)
     if (!PyArg_ParseTuple(args, "ii", &sensor, &pin)) {
         return NULL;
     }
+    if (pin < 0 || pin > 31) {
+        PyErr_SetString(PyExc_ValueError, "Pin must be a valid GPIO number 0 to 31.");
+        return NULL;
+    }
     // Call dht_read and return result code, humidity, and temperature.
     float humidity = 0, temperature = 0;
     int result = pi_2_dht_read(sensor, pin, &humidity, &temperature);
