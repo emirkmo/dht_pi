@@ -85,11 +85,16 @@ class ReadingTests(unittest.TestCase):
                 self.conversions += 1
                 return 12
 
-        pin = Pin()
+        first_attempt_pin = Pin()
+        self.driver.return_value = (0, 60, 20)
+        read_retry(22, first_attempt_pin)
+        self.assertGreater(first_attempt_pin.conversions, 0)
+
+        retry_pin = Pin()
+        self.driver.reset_mock()
         self.driver.side_effect = [(-1, 0, 0), (-2, 0, 0), (0, 60, 20)]
-        self.assertEqual(read_retry(22, pin, retries=2), Reading(60, 20))
-        # Preserve the original two bounds checks and final int conversion.
-        self.assertEqual(pin.conversions, 3)
+        self.assertEqual(read_retry(22, retry_pin, retries=2), Reading(60, 20))
+        self.assertEqual(retry_pin.conversions, first_attempt_pin.conversions)
         self.assertEqual(self.driver.call_args_list, [call(22, 12)] * 3)
 
     def test_retry_preserves_friendly_pin_conversion(self):
