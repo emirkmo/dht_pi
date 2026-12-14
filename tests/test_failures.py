@@ -30,3 +30,10 @@ class Failures(SensorRig):
         self.assertEqual(statuses.DHT_ERROR_CHECKSUM, -2)
         self.assertEqual(statuses.DHT_ERROR_ARGUMENT, -3)
         self.assertEqual(statuses.DHT_ERROR_GPIO, -4)
+
+    def test_cancel_during_retry_pause_prevents_further_sampling(self):
+        self.given(TIMEOUT, sample(45, 20))
+        self.cancel_wait = True
+        with self.assertRaises(KeyboardInterrupt):
+            self.sensor().read_retry()
+        self.assertEqual(self.starts, [0])

@@ -21,6 +21,7 @@ class SensorRig(unittest.TestCase):
     def setUp(self):
         self.now = 0.0
         self.duration = 0.0
+        self.cancel_wait = False
         self.attempts = []
         self.responses = iter(())
         driver = ModuleType("dht_pi.Raspberry_Pi_Driver")
@@ -31,13 +32,13 @@ class SensorRig(unittest.TestCase):
                 del sys.modules[name]
         self.enterContext(patch.object(time, "sleep", self.advance))
         self.api = importlib.import_module("dht_pi")
-        if not hasattr(self.api, "read_retry"):
-            self.fail("The public dht_pi.read_retry API is missing")
 
     def given(self, *responses):
         self.responses = iter(responses)
 
     def advance(self, seconds):
+        if self.cancel_wait:
+            raise KeyboardInterrupt
         self.now += seconds
 
     def acquire(self, model, pin):

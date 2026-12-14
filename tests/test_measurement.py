@@ -48,3 +48,15 @@ class Measurement(SensorRig):
         self.advance(2)
         self.assert_sample(indoor.read_retry(), 53, 24)
         self.assertEqual(self.attempts, [(0, 22, 12), (0, 11, 17), (2, 22, 12)])
+
+    def test_functional_caller_can_observe_a_change_after_a_missed_sample(self):
+        for acquire in (self.api.read, self.api.read_retry):
+            with self.subTest(acquire=acquire):
+                self.given(sample(42, 19), TIMEOUT, sample(58, 24))
+                options = {} if acquire is self.api.read else {"retries": 0}
+                self.assert_sample(acquire(22, 12, **options), 42, 19)
+                self.advance(2)
+                self.assert_sample(acquire(22, 12, **options), None, None)
+                self.advance(2)
+                self.assert_sample(acquire(22, 12, **options), 58, 24)
+                self.advance(2)

@@ -26,6 +26,7 @@ class Configuration(SensorRig):
         for entry in (self.api.Sensor, self.api.read, self.api.read_retry):
             for model in (0, 19, None):
                 with self.subTest(entry=entry, model=model):
+                    self.attempts.clear()
                     with self.assertRaises(ValueError):
                         entry(sensor=model, pin=12)
                     self.assertEqual(self.attempts, [])
@@ -34,6 +35,7 @@ class Configuration(SensorRig):
         for entry in (self.api.Sensor, self.api.read, self.api.read_retry):
             for pin in (-1, 32):
                 with self.subTest(entry=entry, pin=pin):
+                    self.attempts.clear()
                     with self.assertRaises(ValueError):
                         entry(sensor=self.api.DHT22, pin=pin)
                     self.assertEqual(self.attempts, [])
@@ -42,6 +44,7 @@ class Configuration(SensorRig):
         for entry in (self.api.Sensor, self.api.read_retry):
             for pin in (None, "kitchen"):
                 with self.subTest(entry=entry, pin=pin):
+                    self.attempts.clear()
                     with self.assertRaises(ValueError):
                         entry(sensor=self.api.DHT22, pin=pin)
                     self.assertEqual(self.attempts, [])

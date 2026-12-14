@@ -85,5 +85,9 @@ class ConfiguredSensor(RetryContract, SensorRig):
 
 
 class FunctionalRequest(RetryContract, SensorRig):
+    def setUp(self):
+        super().setUp()
+        self.acquire_with_retries = self.api.read_retry
+
     def request(self, **options):
-        return self.api.read_retry(self.api.DHT22, 12, **options)
+        return self.acquire_with_retries(self.api.DHT22, 12, **options)
