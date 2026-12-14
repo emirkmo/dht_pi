@@ -31,6 +31,8 @@ class SensorRig(unittest.TestCase):
                 del sys.modules[name]
         self.enterContext(patch.object(time, "sleep", self.advance))
         self.api = importlib.import_module("dht_pi")
+        if not hasattr(self.api, "read_retry"):
+            self.fail("The public dht_pi.read_retry API is missing")
 
     def given(self, *responses):
         self.responses = iter(responses)
