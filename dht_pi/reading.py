@@ -15,23 +15,17 @@ class Reading(NamedTuple):
     """
 
     humidity: float | None
-    """Relative humidity in percent."""
-
     temperature: float | None
-    """Temperature in degrees Celsius."""
 
 
-class _DHTResult(IntEnum):
+class DHTResult(IntEnum):
+    """Status codes returned by the native DHT driver."""
+
     DHT_SUCCESS = 0
     DHT_ERROR_TIMEOUT = -1
     DHT_ERROR_CHECKSUM = -2
+    DHT_ERROR_ARGUMENT = -3
     DHT_ERROR_GPIO = -4
-
-
-def _validate_pin(pin: int) -> int:
-    if pin is None or not 0 <= int(pin) <= 31:
-        raise ValueError("Pin must be a valid GPIO number 0 to 31.")
-    return int(pin)
 
 
 def read(sensor: SensorType | int, pin: int) -> Reading:
@@ -39,17 +33,26 @@ def read(sensor: SensorType | int, pin: int) -> Reading:
 
     Accepts a SensorType or its integer value. A timeout or checksum error
     returns Reading(None, None). Hard driver errors raise RuntimeError.
-    Leave at least two seconds between successive reads of the same sensor.
+    Pin is an integer BCM GPIO number from 0 to 31. Leave at least two
+    seconds between successive reads of the same sensor.
     """
-    result, humidity, temperature = driver.read(SensorType(sensor).value, _validate_pin(pin))
+    sensor_value = sensor.value if isinstance(sensor, SensorType) else sensor
+    return _read(sensor_value, pin)
+
+
+def _read(sensor: int, pin: int) -> Reading:
+    result, humidity, temperature = driver.read(sensor, pin)
 
     match result:
-        case _DHTResult.DHT_SUCCESS:
+        case DHTResult.DHT_SUCCESS:
             return Reading(humidity, temperature)
-        case _DHTResult.DHT_ERROR_CHECKSUM | _DHTResult.DHT_ERROR_TIMEOUT:
+        case DHTResult.DHT_ERROR_CHECKSUM | DHTResult.DHT_ERROR_TIMEOUT:
             return Reading(None, None)
-        case _DHTResult.DHT_ERROR_GPIO:
-            raise RuntimeError("Error accessing GPIO. Check access to /dev/gpiomem.")
+        case DHTResult.DHT_ERROR_GPIO:
+            raise RuntimeError(
+                'Error accessing GPIO. If `/dev/gpiomem` does not exist '
+                'run this program as root or sudo.'
+            )
         case _:
             raise RuntimeError(f"Error calling DHT driver read: {result}")
 
@@ -62,17 +65,24 @@ def read_retry(
     Retries are additional attempts after the first read. Delay at least two
     seconds between attempts. Negative retry counts and shorter delays raise
     ValueError. Exhausted retries return Reading(None, None). Hard driver
-    errors raise RuntimeError immediately.
+    errors raise RuntimeError immediately. Pin is converted with int(),
+    allowing values such as "12", as in Sensor construction.
     """
     if retries < 0:
         raise ValueError("Retries must be non-negative.")
     if not delay_seconds >= 2:
         raise ValueError("DHT sensor retries must be at least two seconds apart.")
 
-    reading = read(sensor, pin)
+    sensor_value = SensorType(sensor).value
+    if pin is None or int(pin) < 0 or int(pin) > 31:
+        raise ValueError('Pin must be a valid GPIO number 0 to 31.')
+    # Help typing noobs:
+    pin_value = int(pin)
+
+    reading = _read(sensor_value, pin_value)
     for _ in range(retries):
         if reading.humidity is not None and reading.temperature is not None:
             break
         time.sleep(delay_seconds)
-        reading = read(sensor, pin)
+        reading = _read(sensor_value, pin_value)
     return reading
