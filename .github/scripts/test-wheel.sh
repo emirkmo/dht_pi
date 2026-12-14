@@ -4,6 +4,7 @@ set -euo pipefail
 python_version=$1
 package_version=$2
 wheelhouse=$(realpath "$3")
+test_suite=$(realpath "$(dirname "${BASH_SOURCE[0]}")/../../tests")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
@@ -25,3 +26,5 @@ assert callable(Raspberry_Pi_Driver.read)
 assert Sensor.read_retry.__annotations__["return"] is Reading
 print(Raspberry_Pi_Driver.__file__)
 PY
+
+venv/bin/python -I -m unittest discover -s "$test_suite" -v

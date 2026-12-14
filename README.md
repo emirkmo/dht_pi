@@ -38,6 +38,15 @@ The functions `read(DHT22, 12)` and `read_retry(DHT22, 12)` return the same
 least two seconds between samples of the same sensor. `read_retry()` waits
 between its own attempts, and `retries=0` takes one sample.
 
+`Sensor` construction and `read_retry()` keep the `int(pin)` convenience,
+so a GPIO number such as `"12"` works. Direct `read()` takes an integer pin.
+All entry points require GPIO numbers from 0 to 31. Both functional helpers
+accept a sensor constant such as `DHT22` or its integer value, `22`.
+
+`DHTResult` exposes the native driver status codes as an `IntEnum`.
+Read calls turn timeout and checksum statuses into unavailable readings and
+raise `RuntimeError` for other driver errors, including unrecognized statuses.
+
 ## GPIO troubleshooting
 
 - For unavailable readings, check the selected sensor model, BCM pin number,
