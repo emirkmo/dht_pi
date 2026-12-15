@@ -1,3 +1,5 @@
+"""Public API for configuring DHT sensors and reading humidity and temperature."""
+
 # Copyright (c) 2014 Adafruit Industries
 # Author: Tony DiCola
 
