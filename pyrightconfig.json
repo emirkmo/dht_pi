@@ -1,0 +1,8 @@
+{
+  "include": ["dht_pi", "tests/typing_checks/consumer_types.py"],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic",
+  "reportUnnecessaryTypeIgnoreComment": "error",
+  "reportUnknownVariableType": "error",
+  "reportUnknownMemberType": "error"
+}
