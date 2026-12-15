@@ -1,6 +1,6 @@
 """Decisions specific to this implementation, beyond the original 72 examples."""
 
-from tests.support.scripted_driver import ScriptedDriver
+from dht_pi.drivers.scripted import ScriptedDriver
 from tests.support.rig import SensorRig, sample
 
 

@@ -13,7 +13,6 @@ import sys
 from unittest.mock import patch
 
 sys.path.insert(0, sys.argv[1])
-from tests.support.scripted_driver import ScriptedDriver
 
 attempts = []
 failure = ImportError("native library unavailable for this test")
@@ -28,6 +27,7 @@ sys.meta_path.insert(0, BlockNative())
 pauses = []
 patch("time.sleep", pauses.append).start()
 from dht_pi import DHT22, Sensor
+from dht_pi.drivers.scripted import ScriptedDriver
 assert not attempts, attempts
 """
 

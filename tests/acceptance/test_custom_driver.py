@@ -1,7 +1,7 @@
 from unittest.mock import Mock
 
-from dht_pi.driver import Driver
-from tests.support.scripted_driver import ScriptedDriver
+from dht_pi import Driver
+from dht_pi.drivers.scripted import ScriptedDriver
 from tests.support.rig import SensorRig, sample
 
 

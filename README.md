@@ -91,6 +91,17 @@ room = Sensor(sensor=501, pin=12, driver=Thermometer())
 print(room.read_retry().temperature)
 ```
 
+For a repeatable simulation, supply one response per read attempt.
+
+```python
+from dht_pi import DHT22, DHTResult, Sensor
+from dht_pi.drivers.scripted import ScriptedDriver
+
+driver = ScriptedDriver((DHTResult.DHT_SUCCESS, 48.0, 21.5))
+room = Sensor(DHT22, 12, driver=driver)
+print(room.read())
+```
+
 ## Original Author
 
 Adafruit invests time and resources providing this open source code, please

@@ -1,13 +1,11 @@
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from dht_pi.driver import Response
+from ..types.interfaces import Response
 
 
 class ScriptedDriver:
-    """A consumer-supplied driver with its own device history."""
+    """Return responses in order and record each (model, pin) request.
+
+    Reading past the last response raises AssertionError.
+    """
 
     def __init__(self, *responses: Response):
         self.responses = iter(responses)

@@ -3,7 +3,7 @@
 from typing import assert_type
 
 from dht_pi import DHT22, RetryConfig, Sensor
-from dht_pi.driver import Driver
+from dht_pi import Driver
 from dht_pi.types.interfaces import ReadingInterface, SensorInterface
 
 

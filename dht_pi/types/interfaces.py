@@ -6,6 +6,14 @@ from typing import Protocol
 from ..retry import RetryConfig
 
 
+# Drivers return status, relative humidity and temperature, in that order.
+Response = tuple[int, float | None, float | None]
+
+
+class Driver(Protocol):
+    def read(self, model: int, pin: int, /) -> Response: ...
+
+
 class ReadingInterface(Protocol):
     @property
     def humidity(self) -> float | None: ...

@@ -19,11 +19,11 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from .driver import Driver
 from .retry import RetryConfig
 from .reading import DHTResult, Reading
 from .sensor import Sensor
-from .sensors import AM2302, DHT11, DHT22, SensorType
+from .types.interfaces import Driver
+from .types.sensors import AM2302, DHT11, DHT22, SensorType
 
 __all__ = [
     "Sensor", "SensorType", "DHT11", "DHT22", "AM2302",

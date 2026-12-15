@@ -2,11 +2,15 @@
 
 import time
 from dataclasses import dataclass, field
+from decimal import Decimal
+from numbers import Real
+from operator import index
 
-from .driver import Driver, pi_driver
+from .drivers.raspberry_pi import pi_driver
 from .reading import DHTResult, Reading
 from .retry import DEFAULT_RETRIES, DEFAULT_RETRY_CONFIG, MIN_DELAY_SECONDS, RetryConfig
-from .sensors import bcm_pin, model_code
+from .types.interfaces import Driver
+from .types.sensors import SensorType
 
 
 @dataclass(frozen=True)
@@ -23,8 +27,8 @@ class Sensor:
     driver: Driver | None = field(default=None, kw_only=True, repr=False)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "sensor", model_code(self.sensor, self.driver))
-        object.__setattr__(self, "pin", bcm_pin(self.pin))
+        object.__setattr__(self, "sensor", _model_code(self.sensor, self.driver))
+        object.__setattr__(self, "pin", _bcm_pin(self.pin))
 
     def read(self) -> Reading:
         """Read relative humidity (%) and temperature (°C) once.
@@ -83,3 +87,32 @@ class Sensor:
             time.sleep(config.delay_seconds)
             reading = self.read()
         return reading
+
+
+def _bcm_pin(pin: int) -> int:
+    """Return a Broadcom (BCM) GPIO number, independent of header position.
+
+    A pin from a configuration file may be text like "12". Accept whole
+    numbers such as 12.0 too, but never round down to a different wire.
+    """
+    if isinstance(pin, bool):
+        raise TypeError("A GPIO number cannot be True or False")
+    if isinstance(pin, str):
+        number = int(pin)
+    elif isinstance(pin, (Real, Decimal)):
+        number = int(pin)
+        if number != pin:
+            raise ValueError("A GPIO number must be a whole number")
+    else:
+        number = index(pin)
+    if not 0 <= number <= 31:
+        raise ValueError("BCM GPIO number must be between 0 and 31")
+    return number
+
+
+def _model_code(sensor: int, driver: Driver | None) -> int:
+    """The Pi knows the published models. Other drivers can use their own codes."""
+    if isinstance(sensor, bool):
+        raise TypeError("Expected an integer model code")
+    code = index(sensor)
+    return SensorType(code) if driver is None else code
