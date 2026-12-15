@@ -1,0 +1,9 @@
+{
+  "include": ["dht_pi", "tests/consumer_types.py", "tests/interfaces.py", "tests/drivers.py"],
+  "extraPaths": ["tests"],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic",
+  "reportUnnecessaryTypeIgnoreComment": "error",
+  "reportUnknownVariableType": "error",
+  "reportUnknownMemberType": "error"
+}

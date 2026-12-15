@@ -5,7 +5,23 @@ with Python 3.11+, uv, a C compiler and Python development headers.
 
 ```sh
 python3 -m unittest discover -s tests -v
+UV_CACHE_DIR="$PWD/.uv-cache" uv run --no-project --with pyright==1.1.414 pyright
 ```
+
+Pyright checks the implementation in dht_pi/ and the typed consumer
+examples in tests/consumer_types.py, including their test protocols.
+The test protocols describe how callers use the objects. No inheritance or
+public protocol definitions are required. The static examples use integer
+pins and expect an int back. Runtime examples also exercise wiring input
+conveniences without requiring wider parameter annotations. Pyright runs
+separately through uv and will report missing symbols until the API exists.
+
+The public package exposes Sensor, SensorType, Reading, DHTResult, DHT11,
+DHT22, AM2302, read and read_retry. Preserve the existing dht_pi.reading.DHTResult import. Reading provides named humidity (percent)
+and temperature (degrees Celsius) and unpacks in that order. Leave users in
+control of scheduling independent requests. Include a runnable first Python
+example in README.md showing a DHT22 on BCM 12, printing both measurements or a clear unavailable message without raw None values,
+and explain the two-second minimum in the surrounding prose.
 
 The Python wrapper is intentionally absent at the review checkpoint. Expect
 missing public API errors and a failing sampling guidance check. The two
@@ -28,8 +44,8 @@ python3 -m unittest discover -s tests -p test_driver_contract.py -v
    The exhaustive examples cover four possible outcomes per attempt and
    budgets of zero through three retries.
 3. In test_configuration.py, check setup, documented accessors, sensor
-   selection, pin boundaries and consumer initialization. Numeric GPIO text
-   is a convenience for wiring configuration. Fractional pins and arbitrary
+   selection and pin boundaries. For wiring inputs 22, "22" and 22.0,
+   Sensor.pin exposes the integer 22. Fractional pins and arbitrary
    convertible objects are outside the specification.
 4. In test_failures.py, distinguish sensor communication failures from GPIO,
    system and interruption errors. In test_documentation.py, run the first
@@ -47,6 +63,9 @@ the native source intact. The approved examples are the acceptance criteria.
 Raise ambiguities for review before altering them. Use the standard library
 and keep configuration, timing and driver details out of consumer examples.
 The rig substitutes the native module and time.sleep before package import.
+Use time.sleep for retry pauses so the rig can advance simulated time and
+interrupt a pause without waiting in real time. Tests observe acquisition
+times, allowing a pause to be split across multiple sleeps.
 
 ## Feature I — Choose a driver on a supported platform
 
@@ -93,7 +112,7 @@ The optional keyword-only argument `driver=` selects a backend for `Sensor`,
 single attempts, read with an explicitly supplied custom driver forwards its
 integer model code to that driver. An unknown code must never silently fall
 back to the Pi driver. The example code 731 belongs only to the test device.
-The scope of custom model codes on the convenience APIs is open for review.
+Custom model codes on the convenience APIs are unspecified. Document your choice.
 
 The default strategy accepts the first successful frame containing either
 measurement. Return that frame immediately, preserving any missing field.
@@ -110,11 +129,10 @@ success belongs to the custom driver examples. The native binding tests
 establish its tighter guarantees separately. No per-sample schema validation
 is required.
 
-Review before implementation whether invalid retry types and infinite delays
-should fail before acquisition, and whether the subclass hook is a supported
-extension point. The examples currently assume both. The original master
-binding has no GPIO bounds check. Public entry points must reject invalid
-wiring and unsupported models before calling it.
+Reject invalid retry types and non-finite delays before acquisition.
+Expose the configured model and GPIO pin through sensor.sensor and
+sensor.pin. The native binding has no GPIO bounds check. Validate the Pi
+model and BCM pin range before calling it.
 
 Run any eventual hardware checks separately on the Pi. Validate installed
 artifacts through the packaging workflow after integrating the wrapper.

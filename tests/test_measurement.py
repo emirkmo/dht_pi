@@ -3,13 +3,13 @@ from rig import CHECKSUM_FAILURE, TIMEOUT, SensorRig, sample
 
 class Measurement(SensorRig):
     def test_monitor_can_use_one_sample_by_name_or_unpack_it(self):
-        self.given(sample(55.5, 21.5))
+        self.given(sample(54.7, 21.3))
         result = self.sensor().read_retry()
-        self.assert_sample(result, 55.5, 21.5)
+        self.assert_sample(result, 54.7, 21.3)
         self.assertEqual(self.attempts, [(0, 22, 12)])
 
     def test_successful_measurements_reach_the_application_without_filtering(self):
-        for humidity, temperature in [(0, 0), (100, -12.5), (110, 93), (45, -65)]:
+        for humidity, temperature in [(0, 0), (100, -3.7), (110, 93), (45, -65)]:
             with self.subTest(humidity=humidity, temperature=temperature):
                 self.given(sample(humidity, temperature))
                 result = self.api.read_retry(22, 12)
@@ -18,25 +18,24 @@ class Measurement(SensorRig):
     def test_single_attempt_reports_missing_data_even_if_next_sample_would_work(self):
         for failure in (TIMEOUT, CHECKSUM_FAILURE):
             with self.subTest(failure=failure):
-                self.given(failure, sample(60, 25))
+                self.given(failure, sample(60.1, -3.7))
                 started = self.now
                 self.assert_sample(self.api.read(self.api.DHT22, 12), None, None)
                 self.assertEqual(self.now, started)
                 self.advance(2)
-                self.assert_sample(self.sensor().read(), 60, 25)
+                self.assert_sample(self.sensor().read(), 60.1, -3.7)
 
     def test_every_request_acquires_even_if_the_environment_is_unchanged(self):
         sensor = self.sensor()
         self.given(sample(50, 20), sample(50, 20), TIMEOUT, sample(51, 22))
         first = sensor.read()
-        self.advance(2)
         self.assert_sample(sensor.read(), 50, 20)
         self.advance(2)
         self.assert_sample(sensor.read(), None, None)
         self.advance(2)
         self.assert_sample(sensor.read(), 51, 22)
         self.assert_sample(first, 50, 20)
-        self.assertEqual(self.starts, [0, 2, 4, 6])
+        self.assertEqual(self.starts, [0, 0, 2, 4])
 
     def test_interleaved_sensors_keep_their_own_model_and_wiring(self):
         indoor = self.sensor()
@@ -50,10 +49,9 @@ class Measurement(SensorRig):
         self.assertEqual(self.attempts, [(0, 22, 12), (0, 11, 17), (2, 22, 12)])
 
     def test_functional_caller_can_observe_a_change_after_a_missed_sample(self):
-        for acquire in (self.api.read, self.api.read_retry):
+        for acquire, options in ((self.api.read, {}), (self.api.read_retry, {"retries": 0})):
             with self.subTest(acquire=acquire):
                 self.given(sample(42, 19), TIMEOUT, sample(58, 24))
-                options = {} if acquire is self.api.read else {"retries": 0}
                 self.assert_sample(acquire(22, 12, **options), 42, 19)
                 self.advance(2)
                 self.assert_sample(acquire(22, 12, **options), None, None)

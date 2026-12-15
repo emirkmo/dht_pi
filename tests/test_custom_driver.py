@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 from drivers import Driver, ScriptedDriver
 from rig import SensorRig, sample
 
@@ -20,10 +22,10 @@ class DriverSelection(SensorRig):
         self.assertEqual(second.requests, [(22, 12)])
 
     def test_advanced_caller_can_address_a_driver_specific_model(self):
-        device = ScriptedDriver(sample(61, 19))
+        device = ScriptedDriver(sample(61.123, 19.456))
         driver: Driver = device
         result = self.api.read(731, 12, driver=driver)
-        self.assert_sample(result, 61, 19)
+        self.assert_sample(result, 61.123, 19.456)
         self.assertEqual(device.requests, [(731, 12)])
         self.assertEqual(self.attempts, [])
 
@@ -52,3 +54,24 @@ class DriverSelection(SensorRig):
         self.assertEqual(self.attempts, [(0, 22, 12)])
         self.advance(2)
         self.assert_sample(default.read(), 45, 19)
+
+    def test_driver_selection_requires_a_keyword(self):
+        for entry in (self.api.Sensor, self.api.read):
+            with self.subTest(entry=entry):
+                device = ScriptedDriver(sample(50, 20))
+                with self.assertRaises(TypeError):
+                    entry(22, 12, device)
+                self.assertEqual(device.requests, [])
+                self.assertEqual(self.attempts, [])
+
+    def test_custom_io_error_reaches_caller_without_retry_or_fallback(self):
+        device = Mock(spec=Driver)
+        device.read.side_effect = OSError(5, "I/O error")
+        self.given(sample(45, 20))
+        with self.assertRaises(OSError) as raised:
+            self.api.read_retry(22, 12, driver=device)
+        self.assertEqual(raised.exception.errno, 5)
+        device.read.assert_called_once_with(22, 12)
+        self.assertEqual(self.attempts, [])
+        self.assertEqual(self.now, 0)
+        self.assert_sample(self.sensor().read(), 45, 20)

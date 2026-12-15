@@ -1,3 +1,4 @@
+from interfaces import SensorInterface
 from rig import SensorRig, sample
 
 
@@ -49,16 +50,18 @@ class Configuration(SensorRig):
                         entry(sensor=self.api.DHT22, pin=pin)
                     self.assertEqual(self.attempts, [])
 
-    def test_consumer_can_label_a_sensor_using_its_configured_pin(self):
-        class RoomSensor(self.api.Sensor):
-            def __post_init__(self):
-                super().__post_init__()
-                self.room = {12: "kitchen"}[self.pin]
+    def test_configured_pin_is_available_as_an_integer_before_reading(self) -> None:
+        for pin in (22, "22", 22.0):
+            with self.subTest(pin=pin):
+                sensor: SensorInterface = self.api.Sensor(sensor=22, pin=pin)
+                self.assertIs(type(sensor.pin), int)
+                self.assertEqual(sensor.pin, 22)
+                self.assertEqual(sensor.sensor, self.api.DHT22)
 
-        sensor = RoomSensor(sensor=22, pin="12")
-        self.assertEqual(sensor.room, "kitchen")
-        self.given(sample(51, 20))
-        self.assert_sample(sensor.read(), 51, 20)
+    def test_integer_model_codes_expose_the_selected_model(self):
+        for code, model in ((11, self.api.DHT11), (22, self.api.DHT22)):
+            with self.subTest(code=code):
+                self.assertEqual(self.api.Sensor(sensor=code, pin=12).sensor, model)
 
     def test_default_setup_supports_each_published_sensor_model(self):
         for model, code in ((self.api.DHT11, 11), (self.api.DHT22, 22),
@@ -66,6 +69,7 @@ class Configuration(SensorRig):
             with self.subTest(model=model):
                 self.given(sample(55, 21), sample(56, 22))
                 sensor = self.api.Sensor(sensor=model, pin=12)
+                self.assertEqual(sensor.sensor, model)
                 self.assert_sample(sensor.read_retry(), 55, 21)
                 self.advance(2)
                 self.assert_sample(self.api.read_retry(model, 12), 56, 22)

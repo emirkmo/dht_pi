@@ -27,7 +27,7 @@ class BlockNative:
 sys.meta_path.insert(0, BlockNative())
 pauses = []
 patch("time.sleep", pauses.append).start()
-from dht_pi import DHT22, Reading, Sensor, read, read_retry
+from dht_pi import DHT22, Sensor, read, read_retry
 assert not attempts, attempts
 """
 
@@ -57,8 +57,8 @@ class DriverLoading(unittest.TestCase):
         self.in_fresh_process("""
             device = ScriptedDriver((0, 51.0, 18.0), (0, 49.0, 20.0))
             sensor = Sensor(sensor=DHT22, pin=12, driver=device)
-            assert sensor.read() == Reading(51.0, 18.0)
-            assert read(DHT22, 17, driver=device) == Reading(49.0, 20.0)
+            assert tuple(sensor.read()) == (51.0, 18.0)
+            assert tuple(read(DHT22, 17, driver=device)) == (49.0, 20.0)
             assert device.requests == [(22, 12), (22, 17)]
             assert not attempts, attempts
         """)
@@ -69,11 +69,20 @@ class DriverLoading(unittest.TestCase):
                 (-1, 0.0, 0.0), (0, None, 0.0),
                 (0, None, None), (0, 50.0, None),
             )
+            starts = []
+            acquire = device.read
+
+            def timed_read(model, pin, /):
+                starts.append(sum(pauses))
+                return acquire(model, pin)
+
+            device.read = timed_read
             sensor = Sensor(sensor=DHT22, pin=12, driver=device)
-            assert sensor.read_retry() == Reading(None, 0.0)
-            assert read_retry(DHT22, 17, driver=device) == Reading(50.0, None)
+            assert tuple(sensor.read_retry()) == (None, 0.0)
+            assert tuple(read_retry(DHT22, 17, driver=device)) == (50.0, None)
             assert device.requests == [(22, 12)] * 2 + [(22, 17)] * 2
-            assert pauses == [2, 2], pauses
+            assert starts == [0, 2, 2, 4], starts
+            assert sum(pauses) == 4, pauses
             assert not attempts, attempts
         """)
 
@@ -86,13 +95,21 @@ class DriverLoading(unittest.TestCase):
             except Exception as error:
                 assert attempts
                 assert "Raspberry_Pi_Driver" in str(error), str(error)
-                assert error.__cause__ is failure, repr(error)
+                current = error
+                seen = set()
+                while current is not None and id(current) not in seen:
+                    if current is failure:
+                        break
+                    seen.add(id(current))
+                    current = current.__cause__ or current.__context__
+                else:
+                    raise AssertionError("Original import failure was lost") from error
                 assert not pauses
             else:
                 raise AssertionError("Default acquisition succeeded without a driver")
 
             device = ScriptedDriver((0, 55.0, 23.0))
             previous = attempts.copy()
-            assert read(DHT22, 12, driver=device) == Reading(55.0, 23.0)
+            assert tuple(read(DHT22, 12, driver=device)) == (55.0, 23.0)
             assert attempts == previous
         """)

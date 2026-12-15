@@ -7,6 +7,8 @@ import unittest
 from types import ModuleType
 from unittest.mock import patch
 
+from interfaces import ReadingInterface, SensorInterface
+
 
 TIMEOUT = (-1, 0.0, 0.0)
 CHECKSUM_FAILURE = (-2, 0.0, 0.0)
@@ -55,10 +57,10 @@ class SensorRig(unittest.TestCase):
     def starts(self):
         return [start for start, _, _ in self.attempts]
 
-    def sensor(self, pin=12):
+    def sensor(self, pin=12) -> SensorInterface:
         return self.api.Sensor(sensor=self.api.DHT22, pin=pin)
 
-    def assert_sample(self, result, humidity, temperature):
+    def assert_sample(self, result: ReadingInterface, humidity, temperature):
         self.assertIsInstance(result, self.api.Reading)
         self.assertEqual(result.humidity, humidity)
         self.assertEqual(result.temperature, temperature)

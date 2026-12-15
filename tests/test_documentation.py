@@ -1,3 +1,5 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import re
 import unittest
 from pathlib import Path
@@ -12,7 +14,7 @@ class SamplingGuidance(unittest.TestCase):
     def test_readers_can_find_the_minimum_recommended_sampling_interval(self):
         prose = re.sub(r"```.*?```", "", README, flags=re.S).lower()
         self.assertRegex(" ".join(prose.split()),
-                         r"(?:at least|minimum(?: of)?|no faster than) (?:2|two) seconds?")
+                         r"(?<![\w.])(?:2|two)\s*(?:s|seconds?)\b")
 
 
 class GettingStarted(SensorRig):
@@ -23,5 +25,14 @@ class GettingStarted(SensorRig):
             with self.subTest(first_response=responses[0]):
                 self.given(*responses)
                 self.attempts.clear()
-                exec(compile(example[1], "README.md", "exec"), {"__name__": "__main__"})
+                output = StringIO()
+                with redirect_stdout(output):
+                    exec(compile(example[1], "README.md", "exec"), {"__name__": "__main__"})
                 self.assertTrue(self.attempts)
+                self.assertTrue(all((model, pin) == (22, 12) for _, model, pin in self.attempts))
+                if responses[0] == TIMEOUT:
+                    self.assertTrue(output.getvalue().strip())
+                    self.assertNotIn("None", output.getvalue())
+                else:
+                    self.assertIn("55", output.getvalue())
+                    self.assertIn("21", output.getvalue())

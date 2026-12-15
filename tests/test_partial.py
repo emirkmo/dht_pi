@@ -1,8 +1,25 @@
-from drivers import ScriptedDriver
+from drivers import Driver, ScriptedDriver
 from rig import CHECKSUM_FAILURE, TIMEOUT, SensorRig, sample
 
 
 class FirstSuccessfulSample:
+    def test_custom_driver_observes_configured_retry_delay(self):
+        device = ScriptedDriver(TIMEOUT, sample(54.123, -3.456))
+        request = self.reader(device)
+        with self.assertRaises(ValueError):
+            request(delay_seconds=1)
+        self.assertEqual(device.requests, [])
+        self.assert_sample(request(delay_seconds=3.5), 54.123, -3.456)
+        self.assertEqual(device.requests, [(22, 12)] * 2)
+        self.assertEqual(self.now, 3.5)
+
+    def test_argument_error_after_timeout_stops_retries(self):
+        device = ScriptedDriver(TIMEOUT, (-3, None, None), sample(50, 20))
+        with self.assertRaises(RuntimeError):
+            self.reader(device)()
+        self.assertEqual(device.requests, [(22, 12)] * 2)
+        self.assertEqual(self.now, 2)
+
     def test_empty_success_waits_for_the_first_available_value(self):
         device = ScriptedDriver((0, None, None), (0, None, 0.0), sample(55, 20))
         self.assert_sample(self.reader(device)(), None, 0.0)
@@ -45,7 +62,7 @@ class FirstSuccessfulSample:
 
 
 class FunctionalRetry(FirstSuccessfulSample, SensorRig):
-    def reader(self, device):
+    def reader(self, device: Driver):
         def acquire(**policy):
             return self.api.read_retry(self.api.DHT22, 12, driver=device, **policy)
 
@@ -53,7 +70,7 @@ class FunctionalRetry(FirstSuccessfulSample, SensorRig):
 
 
 class SensorRetry(FirstSuccessfulSample, SensorRig):
-    def reader(self, device):
+    def reader(self, device: Driver):
         return self.api.Sensor(sensor=self.api.DHT22, pin=12, driver=device).read_retry
 
 

@@ -38,8 +38,8 @@ class RetryContract:
         self.given(*([TIMEOUT] * 16), GOOD)
         self.assert_sample(self.request(), None, None)
         self.assertEqual(self.now, 30)
-        self.advance(2)
         self.assert_sample(self.request(), 47, -2.5)
+        self.assertEqual(self.starts[-2:], [30, 30])
 
     def test_each_request_gets_its_full_budget(self):
         self.given(TIMEOUT, TIMEOUT, TIMEOUT, GOOD)
@@ -91,3 +91,20 @@ class FunctionalRequest(RetryContract, SensorRig):
 
     def request(self, **options):
         return self.acquire_with_retries(self.api.DHT22, 12, **options)
+
+
+class ModelTiming(SensorRig):
+    def test_each_published_model_observes_the_sampling_interval(self):
+        for model in (self.api.DHT11, self.api.DHT22, self.api.AM2302):
+            with self.subTest(model=model):
+                sensor = self.api.Sensor(sensor=model, pin=12)
+                start = self.now
+                self.attempts.clear()
+                with self.assertRaises(ValueError):
+                    sensor.read_retry(delay_seconds=1)
+                self.assertEqual(self.attempts, [])
+                self.given(TIMEOUT, sample(50, 20), TIMEOUT, sample(51, 21))
+                self.assert_sample(sensor.read_retry(), 50, 20)
+                self.advance(2)
+                self.assert_sample(self.api.read_retry(model, 12, delay_seconds=3), 51, 21)
+                self.assertEqual(self.starts, [start, start + 2, start + 4, start + 7])
