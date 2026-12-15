@@ -5,7 +5,7 @@ from enum import IntEnum
 from typing import NamedTuple
 
 from .driver import Driver, pi_driver
-from .retry import DEFAULT_RETRIES, MIN_DELAY_SECONDS, RetryConfig, retry_config
+from .retry import DEFAULT_RETRIES, MIN_DELAY_SECONDS, RetryConfig, select_retry_config
 from .sensors import bcm_pin, model_code
 
 
@@ -48,7 +48,7 @@ def read_retry(
     between attempts. Pass config= to reuse settings across requests.
     GPIO failures raise RuntimeError immediately.
     """
-    policy = retry_config(retries, delay_seconds, config)
+    policy = select_retry_config(retries, delay_seconds, config)
     return _read_retry(model_code(sensor, driver), bcm_pin(pin), driver, policy)
 
 

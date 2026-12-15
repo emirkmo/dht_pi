@@ -28,5 +28,4 @@ Repository = "https://github.com/emirkmo/dht-pi"
 Issues = "https://github.com/emirkmo/dht-pi/issues"
 
 [tool.setuptools]
-# Explicitly include the dht_pi package
-packages = ["dht_pi"]
+packages = ["dht_pi", "dht_pi.types"]

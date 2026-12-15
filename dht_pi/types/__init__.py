@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from typing import Protocol
 
-from .retry import RetryConfig
+from ..retry import RetryConfig
 
 
 class ReadingInterface(Protocol):

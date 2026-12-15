@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 from .driver import Driver
 from .reading import Reading, _read, _read_retry
-from .retry import DEFAULT_RETRIES, MIN_DELAY_SECONDS, RetryConfig, retry_config
+from .retry import DEFAULT_RETRIES, MIN_DELAY_SECONDS, RetryConfig, select_retry_config
 from .sensors import bcm_pin, model_code
 
 
@@ -51,5 +51,5 @@ class Sensor:
         You can unpack the result as humidity, temperature. A custom driver
         may return just one value. If all attempts fail, both values are None.
         """
-        policy = retry_config(retries, delay_seconds, config)
+        policy = select_retry_config(retries, delay_seconds, config)
         return _read_retry(self.sensor, self.pin, self.driver, policy)
