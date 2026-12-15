@@ -22,13 +22,12 @@ class SensorOptions(SensorRig):
             with self.subTest(pin=pin), self.assertRaises(ValueError):
                 self.api.Sensor(22, pin)
 
-    def test_validated_wiring_is_fixed(self):
+    def test_read_uses_the_current_pin(self):
         room = self.sensor()
-        with self.assertRaises(AttributeError):
-            room.pin = 32
+        room.pin = 17
         self.given(sample(52, 18))
         self.assert_sample(room.read(), 52, 18)
-        self.assertEqual(self.attempts, [(0, 22, 12)])
+        self.assertEqual(self.attempts, [(0, 22, 17)])
 
     def test_driver_is_part_of_configuration_but_omitted_from_repr(self):
         device = ScriptedDriver()

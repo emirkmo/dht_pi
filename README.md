@@ -67,8 +67,8 @@ Choose DHT11, DHT22 or AM2302 and the BCM number of the GPIO pin you wired
 to the data line (0–31). AM2302 uses the DHT22 model code. Use an integer
 for the pin. A value like `"12"` from a configuration file also works.
 
-A configured sensor is a frozen dataclass. Inspect `sensor.sensor` and
-`sensor.pin` or construct another sensor to change the wiring.
+The model and pin are validated when you create a `Sensor`. Assigning to
+`sensor.sensor` or `sensor.pin` later skips those checks.
 
 For simulation or other hardware, pass `driver=device` when constructing a
 `Sensor`. A supplied driver can accept custom integer model codes. BCM pin

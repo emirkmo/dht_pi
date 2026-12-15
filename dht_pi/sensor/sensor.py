@@ -14,7 +14,7 @@ from ..types.interfaces import Driver
 from .dht_sensors import SensorType
 
 
-@dataclass(frozen=True)
+@dataclass
 class Sensor:
     """A DHT11, DHT22 or AM2302 and the GPIO pin its data wire connects to.
 
@@ -29,8 +29,8 @@ class Sensor:
     retry_config: RetryConfig = field(default=DEFAULT_RETRY_CONFIG, kw_only=True)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "sensor", _model_code(self.sensor, self.driver))
-        object.__setattr__(self, "pin", _bcm_pin(self.pin))
+        self.sensor = _model_code(self.sensor, self.driver)
+        self.pin = _bcm_pin(self.pin)
 
     def read(self) -> Reading:
         """Read relative humidity (%) and temperature (°C) once.
