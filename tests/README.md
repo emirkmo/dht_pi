@@ -1,7 +1,7 @@
 # Python wrapper acceptance exercise
 
 Start with the sensor and a consumer application. Run from the repository root
-with Python 3.11+, a C compiler and Python development headers.
+with Python 3.11+, uv, a C compiler and Python development headers.
 
 ```sh
 python3 -m unittest discover -s tests -v
@@ -70,6 +70,11 @@ consumer tests can use a supplied driver independently.
 
 I09 (installation on platforms without native driver support) is out of
 scope. It carries no roadmap commitment.
+
+Run I01–I07 using test_driver_loading.py. I08 uses test_custom_driver.py.
+I10 in test_installed_driver.py builds a fresh wheel and installs it by
+package name from an isolated local wheelhouse. It checks the compiled
+extension and substitutes its read function to avoid hardware access.
 
 For import isolation, exercise a fresh interpreter with a probe that records
 and blocks native import attempts. A preloaded fake native module can hide
