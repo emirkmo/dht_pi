@@ -13,7 +13,7 @@ import sys
 from unittest.mock import patch
 
 sys.path[:0] = [sys.argv[1], sys.argv[2]]
-from drivers import ScriptedDriver
+from scripted_driver import ScriptedDriver
 
 attempts = []
 failure = ImportError("native library unavailable for this test")
@@ -86,24 +86,15 @@ class DriverLoading(unittest.TestCase):
             assert not attempts, attempts
         """)
 
-    def test_missing_default_driver_is_diagnosed_on_acquisition(self):
+    def test_native_import_failure_reaches_the_caller_on_acquisition(self):
         self.in_fresh_process("""
             sensor = Sensor(sensor=DHT22, pin=12)
             assert not attempts
             try:
                 sensor.read_retry()
-            except Exception as error:
+            except ImportError as error:
                 assert attempts
-                assert "Raspberry_Pi_Driver" in str(error), str(error)
-                current = error
-                seen = set()
-                while current is not None and id(current) not in seen:
-                    if current is failure:
-                        break
-                    seen.add(id(current))
-                    current = current.__cause__ or current.__context__
-                else:
-                    raise AssertionError("Original import failure was lost") from error
+                assert error is failure
                 assert not pauses
             else:
                 raise AssertionError("Default acquisition succeeded without a driver")

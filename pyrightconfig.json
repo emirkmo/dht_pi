@@ -1,5 +1,5 @@
 {
-  "include": ["dht_pi", "tests/consumer_types.py", "tests/interfaces.py", "tests/drivers.py"],
+  "include": ["dht_pi", "tests/consumer_types.py", "tests/scripted_driver.py"],
   "extraPaths": ["tests"],
   "pythonVersion": "3.11",
   "typeCheckingMode": "basic",

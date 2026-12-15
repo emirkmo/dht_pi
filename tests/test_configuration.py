@@ -1,4 +1,4 @@
-from interfaces import SensorInterface
+from dht_pi.interfaces import SensorInterface
 from rig import SensorRig, sample
 
 
@@ -25,10 +25,10 @@ class Configuration(SensorRig):
 
     def test_unknown_model_never_reaches_the_default_pi_driver(self):
         for entry in (self.api.Sensor, self.api.read, self.api.read_retry):
-            for model in (0, 19, None):
+            for model, error in ((0, ValueError), (19, ValueError), (None, TypeError)):
                 with self.subTest(entry=entry, model=model):
                     self.attempts.clear()
-                    with self.assertRaises(ValueError):
+                    with self.assertRaises(error):
                         entry(sensor=model, pin=12)
                     self.assertEqual(self.attempts, [])
 
@@ -43,10 +43,10 @@ class Configuration(SensorRig):
 
     def test_unusable_configuration_file_pin_is_reported_at_setup(self):
         for entry in (self.api.Sensor, self.api.read_retry):
-            for pin in (None, "kitchen"):
+            for pin, error in ((None, TypeError), ("kitchen", ValueError)):
                 with self.subTest(entry=entry, pin=pin):
                     self.attempts.clear()
-                    with self.assertRaises(ValueError):
+                    with self.assertRaises(error):
                         entry(sensor=self.api.DHT22, pin=pin)
                     self.assertEqual(self.attempts, [])
 

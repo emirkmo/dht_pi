@@ -17,7 +17,8 @@ for heavily modified or new code.
 ## Take a reading
 
 On a Raspberry Pi supported by the bundled driver, install with `uv add dht-pi`.
-The example uses a DHT22 wired to BCM GPIO 12.
+Use the Broadcom (BCM) GPIO number for your sensor’s data wire. For
+example, GPIO 12 is physical header pin 32 on a Raspberry Pi 3B+.
 
 ```python
 from dht_pi import DHT22, Sensor
@@ -39,6 +40,21 @@ DHT11 and AM2302. Schedule separate calls yourself. Within a retry request,
 The default budget is 15 additional attempts. Use `read()` for one attempt or
 set `retries` and `delay_seconds` on `read_retry()` to control the wait.
 
+If you read a sensor regularly, choose your retry settings once. For example,
+to allow two more tries with a three-second pause after each missed reading,
+
+```python
+from dht_pi import DHT22, RetryConfig, Sensor
+
+room = Sensor(DHT22, pin=12)
+settings = RetryConfig(retries=2, delay_seconds=3)
+reading = room.read_retry(config=settings)
+```
+
+You can reuse `settings` with other sensors and with the standalone
+`read_retry(DHT22, 12, config=settings)`. Use either a config or individual
+retry settings. The default allows 15 retries.
+
 Readings expose `.humidity` in percent and `.temperature` in degrees Celsius
 and unpack in that order. Timeout and checksum failures leave both fields
 unavailable. The retry methods return the first successful frame with either
@@ -58,7 +74,9 @@ call `read(DHT22, 12)` or `read_retry(DHT22, 12)` directly.
 For simulation or other hardware, pass `driver=device` to any of `Sensor`,
 `read` or `read_retry`. All three accept custom integer model codes with
 a supplied driver. BCM pin bounds still apply. The bundled extension is
-loaded only when you request a default acquisition.
+loaded on the first read that needs it. If Python cannot import
+`dht_pi.Raspberry_Pi_Driver`, check that the extension built successfully
+when you installed dht-pi on your Pi.
 
 A driver implements `read(model, pin)` with two positional integers and
 returns a status code from `DHTResult`, humidity and temperature, in that

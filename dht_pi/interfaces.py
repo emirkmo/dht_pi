@@ -1,7 +1,9 @@
-"""Capabilities used by the acceptance examples. No implementation inheritance."""
+"""Structural types for applications that consume readings and sensors."""
 
 from collections.abc import Iterator
 from typing import Protocol
+
+from .retry import RetryConfig
 
 
 class ReadingInterface(Protocol):
@@ -19,10 +21,14 @@ class SensorInterface(Protocol):
     def pin(self) -> int: ...
 
     @property
-    def sensor(self) -> object: ...
+    def sensor(self) -> int: ...
 
     def read(self) -> ReadingInterface: ...
 
     def read_retry(
-        self, *, retries: int = ..., delay_seconds: float = ...
+        self,
+        *,
+        retries: int = ...,
+        delay_seconds: float = ...,
+        config: RetryConfig | None = ...,
     ) -> ReadingInterface: ...

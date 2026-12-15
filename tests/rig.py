@@ -7,7 +7,7 @@ import unittest
 from types import ModuleType
 from unittest.mock import patch
 
-from interfaces import ReadingInterface, SensorInterface
+from dht_pi.interfaces import ReadingInterface, SensorInterface
 
 
 TIMEOUT = (-1, 0.0, 0.0)

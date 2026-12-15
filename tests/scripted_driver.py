@@ -1,12 +1,9 @@
-"""Proposed structural contract for an interchangeable acquisition backend."""
+from __future__ import annotations
 
-from typing import Protocol, TypeAlias
+from typing import TYPE_CHECKING
 
-Response: TypeAlias = tuple[int, float | None, float | None]
-
-
-class Driver(Protocol):
-    def read(self, model: int, pin: int, /) -> Response: ...
+if TYPE_CHECKING:
+    from dht_pi.driver import Response
 
 
 class ScriptedDriver:

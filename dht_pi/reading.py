@@ -1,14 +1,12 @@
-"""One acquisition from a DHT sensor."""
+"""Read humidity and temperature from DHT sensors."""
 
+import time
 from enum import IntEnum
-from typing import NamedTuple, Protocol
+from typing import NamedTuple
 
-DEFAULT_RETRIES = 15
-MIN_DELAY_SECONDS = 2
-
-
-class Driver(Protocol):
-    def read(self, model: int, pin: int, /) -> tuple[int, float | None, float | None]: ...
+from .driver import Driver, pi_driver
+from .retry import DEFAULT_RETRIES, MIN_DELAY_SECONDS, RetryConfig, retry_config
+from .sensors import bcm_pin, model_code
 
 
 class DHTResult(IntEnum):
@@ -27,10 +25,12 @@ class Reading(NamedTuple):
 
 
 def read(sensor: int, pin: int, *, driver: Driver | None = None) -> Reading:
-    """Acquire one frame without keeping a configured sensor."""
-    from .sensor import Sensor
+    """Read humidity (%) and temperature (°C) once using a Broadcom GPIO number.
 
-    return Sensor(sensor, pin, driver=driver).read()
+    A missed sample returns Reading(None, None). Leave at least two seconds
+    between requests to the same sensor or use read_retry().
+    """
+    return _read(model_code(sensor, driver), bcm_pin(pin), driver)
 
 
 def read_retry(
@@ -40,8 +40,50 @@ def read_retry(
     delay_seconds: float = MIN_DELAY_SECONDS,
     *,
     driver: Driver | None = None,
+    config: RetryConfig | None = None,
 ) -> Reading:
-    """Acquire with the same retry policy as Sensor.read_retry()."""
-    from .sensor import Sensor
+    """Read humidity (%) and temperature (°C), retrying timeouts and bad checksums.
 
-    return Sensor(sensor, pin, driver=driver).read_retry(retries, delay_seconds)
+    Retries count additional attempts. Wait at least two seconds
+    between attempts. Pass config= to reuse settings across requests.
+    GPIO failures raise RuntimeError immediately.
+    """
+    policy = retry_config(retries, delay_seconds, config)
+    return _read_retry(model_code(sensor, driver), bcm_pin(pin), driver, policy)
+
+
+def _attempt(sensor: int, pin: int, driver: Driver) -> Reading | None:
+    """None means the frame failed. A successful frame may have empty fields."""
+    status, humidity, temperature = driver.read(int(sensor), pin)
+    match status:
+        case DHTResult.DHT_SUCCESS:
+            return Reading(humidity, temperature)
+        case DHTResult.DHT_ERROR_TIMEOUT | DHTResult.DHT_ERROR_CHECKSUM:
+            return None
+        case DHTResult.DHT_ERROR_GPIO:
+            raise RuntimeError(f"GPIO access failed on BCM pin {pin}. Check GPIO permissions.")
+        case DHTResult.DHT_ERROR_ARGUMENT:
+            raise RuntimeError(f"Driver rejected model {sensor} or BCM pin {pin}")
+        case _:
+            raise RuntimeError(f"Unknown DHT driver status {status}")
+
+
+def _read(sensor: int, pin: int, driver: Driver | None) -> Reading:
+    frame = _attempt(sensor, pin, pi_driver() if driver is None else driver)
+    return frame if frame is not None else Reading(None, None)
+
+
+def _has_measurement(frame: Reading) -> bool:
+    return frame.humidity is not None or frame.temperature is not None
+
+
+def _read_retry(sensor: int, pin: int, driver: Driver | None, config: RetryConfig) -> Reading:
+    if driver is None:
+        driver = pi_driver()
+    for attempt in range(config.retries + 1):
+        if attempt:
+            time.sleep(config.delay_seconds)
+        frame = _attempt(sensor, pin, driver)
+        if frame is not None and _has_measurement(frame):
+            return frame
+    return Reading(None, None)

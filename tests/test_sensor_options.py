@@ -1,6 +1,6 @@
 """Decisions specific to this implementation, beyond the original 72 examples."""
 
-from drivers import ScriptedDriver
+from scripted_driver import ScriptedDriver
 from rig import SensorRig, sample
 
 
@@ -38,3 +38,33 @@ class SensorOptions(SensorRig):
         self.assertEqual(room, self.api.Sensor(22, "12", driver=device))
         self.assertNotEqual(room, self.api.Sensor(22, 12, driver=ScriptedDriver()))
         self.assertNotIn(repr(device), repr(room))
+
+    def test_numeric_pin_inputs_keep_their_value(self):
+        from decimal import Decimal
+        from fractions import Fraction
+
+        class Pin:
+            def __index__(self):
+                return 12
+
+        for value in (Decimal("12"), Fraction(24, 2), Pin()):
+            with self.subTest(value=value):
+                room = self.sensor(pin=value)
+                self.assertIs(type(room.pin), int)
+                self.assertEqual(room.pin, 12)
+        for value in (Decimal("12.1"), Fraction(25, 2)):
+            with self.assertRaises(ValueError):
+                self.sensor(pin=value)
+        with self.assertRaises(TypeError):
+            self.sensor(pin=True)
+
+    def test_pin_conversion_preserves_the_original_exception(self):
+        failure = TypeError("no pin assigned")
+
+        class Unwired:
+            def __index__(self):
+                raise failure
+
+        with self.assertRaises(TypeError) as raised:
+            self.sensor(pin=Unwired())
+        self.assertIs(raised.exception, failure)
