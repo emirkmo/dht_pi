@@ -5,10 +5,11 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from numbers import Real
 from operator import index
+from types import EllipsisType
 
 from ..drivers.raspberry_pi import pi_driver
 from ..reading import DHTResult, Reading
-from ..retry import DEFAULT_RETRIES, DEFAULT_RETRY_CONFIG, MIN_DELAY_SECONDS, RetryConfig
+from ..retry import DEFAULT_RETRY_CONFIG, RetryConfig
 from ..types.interfaces import Driver
 from .dht_sensors import SensorType
 
@@ -25,6 +26,7 @@ class Sensor:
     sensor: int
     pin: int
     driver: Driver | None = field(default=None, kw_only=True, repr=False)
+    retry_config: RetryConfig = field(default=DEFAULT_RETRY_CONFIG, kw_only=True)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "sensor", _model_code(self.sensor, self.driver))
@@ -54,31 +56,29 @@ class Sensor:
 
     def read_retry(
         self,
-        retries: int = DEFAULT_RETRIES,
-        delay_seconds: int | float = MIN_DELAY_SECONDS,
+        retries: int | EllipsisType = ...,
+        delay_seconds: int | float | EllipsisType = ...,
         *,
         config: RetryConfig | None = None,
     ) -> Reading:
         """Read humidity (%) and temperature (°C), trying again after a missed sample.
 
-        By default, allow 15 more tries with a two-second pause after each
-        missed reading. Set retries=0 for one try, or pass config= to reuse
-        a RetryConfig. GPIO failures raise RuntimeError immediately.
+        Use this sensor's retry settings unless you pass a different config
+        or override individual settings for this call. Set retries=0 for one
+        try. GPIO failures raise RuntimeError immediately.
 
         You can unpack the result as humidity, temperature. A custom driver
         may return just one value. If all attempts fail, both values are None.
         """
-        # A float like 15.0 compares equal to the default but is not a retry count.
-        if (
-            not isinstance(retries, int)
-            or retries != DEFAULT_RETRIES
-            or delay_seconds != MIN_DELAY_SECONDS
-        ):
+        if retries is not ... or delay_seconds is not ...:
             if config is not None:
                 raise TypeError("Choose config or individual retry settings")
-            config = RetryConfig(retries, delay_seconds)
+            config = RetryConfig(
+                self.retry_config.retries if retries is ... else retries,
+                self.retry_config.delay_seconds if delay_seconds is ... else delay_seconds,
+            )
         elif config is None:
-            config = DEFAULT_RETRY_CONFIG
+            config = self.retry_config
 
         reading = self.read()
         for _ in range(config.retries):

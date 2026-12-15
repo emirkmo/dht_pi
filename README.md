@@ -46,13 +46,14 @@ to allow two more tries with a three-second pause after each missed reading,
 ```python
 from dht_pi import DHT22, RetryConfig, Sensor
 
-room = Sensor(DHT22, pin=12)
 settings = RetryConfig(retries=2, delay_seconds=3)
-reading = room.read_retry(config=settings)
+room = Sensor(DHT22, pin=12, retry_config=settings)
+reading = room.read_retry()
 ```
 
-You can reuse `settings` with other sensors. Pass either a config or individual
-retry settings.
+For a single call, pass `room.read_retry(config=other_settings)` or override
+one setting. For example, `room.read_retry(retries=1)` keeps the three-second
+pause. The next call uses the sensor’s settings again.
 
 Readings expose `.humidity` in percent and `.temperature` in degrees Celsius
 and unpack in that order. Timeout and checksum failures leave both fields
