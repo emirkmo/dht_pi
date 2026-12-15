@@ -48,15 +48,43 @@ Raise ambiguities for review before altering them. Use the standard library
 and keep configuration, timing and driver details out of consumer examples.
 The rig substitutes the native module and time.sleep before package import.
 
-## Driver and sampling policy for review
+## Feature I — Choose a driver on a supported platform
+
+Keep the existing single distribution with its bundled native Pi extension.
+Installation support is limited to platforms supported by that extension.
+Driver selection happens in the Python wrapper at runtime. Keep the native
+import behind the default acquisition path so that the wrapper and its
+consumer tests can use a supplied driver independently.
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| I01 | Import `dht_pi` with the native module unavailable | The public Python API loads without attempting a native import. |
+| I02 | Construct a valid `Sensor` with the default or a supplied driver | Construction succeeds without loading the native module or accessing hardware. |
+| I03 | Call `Sensor.read()` with a simulated driver | The result comes from the selected driver. |
+| I04 | Call `read(..., driver=device)` | Only the supplied device receives the request. |
+| I05 | Call either retry API with a supplied driver | Every attempt uses that driver and follows the same retry and partial measurement policy. |
+| I06 | Request default acquisition when the bundled extension cannot load | Fail at acquisition with an actionable error identifying the extension and preserve the underlying cause. |
+| I07 | Supply a driver when importing the native module would fail | Acquisition succeeds without even attempting that import. |
+| I08 | Interleave default and custom acquisitions in one process | Each request retains its selected backend. A custom failure never triggers fallback to the Pi driver. |
+| I10 | Install with `uv add dht-pi` on a supported Pi | Ordinary acquisition uses the bundled driver without extras or explicit configuration. |
+
+I09 (installation on platforms without native driver support) is out of
+scope. It carries no roadmap commitment.
+
+For import isolation, exercise a fresh interpreter with a probe that records
+and blocks native import attempts. A preloaded fake native module can hide
+eager imports. Run the wrapper scenarios from source with a simulated driver
+and no compiled extension. Verify I10 separately using the installed package.
+
+## Driver and sampling policy
 
 Use the structural Driver protocol in drivers.py as the test-side specification.
 A driver accepts two positional integers and returns a status, humidity and
 temperature. A module, a Python instance or a compiled binding can satisfy
 that contract. Consumers need no registration or base class.
 
-The proposed optional keyword driver= selects a backend for Sensor, read or
-read_retry. The usual Pi calls require no extra arguments. For advanced
+The optional keyword-only argument `driver=` selects a backend for `Sensor`,
+`read` or `read_retry`. The usual Pi calls require no extra arguments. For advanced
 single attempts, read with an explicitly supplied custom driver forwards its
 integer model code to that driver. An unknown code must never silently fall
 back to the Pi driver. The example code 731 belongs only to the test device.
