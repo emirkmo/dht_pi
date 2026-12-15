@@ -122,8 +122,8 @@ class ReusableRetryConfig(SensorRig):
     def test_invalid_settings_fail_at_configuration_time(self):
         with self.assertRaises(ValueError):
             self.api.RetryConfig(delay_seconds=1)
-        with self.assertRaises(TypeError):
-            self.api.RetryConfig(retries=1.5)
+        with self.assertRaises(ValueError):
+            self.api.RetryConfig(retries=-1)
         self.assertEqual(self.attempts, [])
 
     def test_conflicting_settings_fail_before_acquisition(self):
