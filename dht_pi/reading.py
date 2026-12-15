@@ -5,7 +5,7 @@ from enum import IntEnum
 from typing import NamedTuple
 
 from .driver import Driver, pi_driver
-from .retry import DEFAULT_RETRIES, MIN_DELAY_SECONDS, RetryConfig
+from .retry import DEFAULT_RETRIES, DEFAULT_RETRY_CONFIG, MIN_DELAY_SECONDS, RetryConfig
 from .sensors import bcm_pin, model_code
 
 
@@ -48,7 +48,9 @@ def read_retry(
     between attempts. Pass config= to reuse settings across requests.
     GPIO failures raise RuntimeError immediately.
     """
-    return _read_retry(model_code(sensor, driver), bcm_pin(pin), driver, retries, delay_seconds, config)
+    return _read_retry(
+        model_code(sensor, driver), bcm_pin(pin), driver, retries, delay_seconds, config
+    )
 
 
 def _attempt(sensor: int, pin: int, driver: Driver) -> Reading | None:
@@ -84,10 +86,17 @@ def _read_retry(
     delay_seconds: int | float,
     config: RetryConfig | None,
 ) -> Reading:
-    if config is None:
+    # A float like 15.0 compares equal to the default but is not a retry count.
+    if (
+        not isinstance(retries, int)
+        or retries != DEFAULT_RETRIES
+        or delay_seconds != MIN_DELAY_SECONDS
+    ):
+        if config is not None:
+            raise TypeError("Choose config or individual retry settings")
         config = RetryConfig(retries, delay_seconds)
-    elif retries != DEFAULT_RETRIES or delay_seconds != MIN_DELAY_SECONDS:
-        raise TypeError("Choose config or individual retry settings")
+    elif config is None:
+        config = DEFAULT_RETRY_CONFIG
 
     if driver is None:
         driver = pi_driver()

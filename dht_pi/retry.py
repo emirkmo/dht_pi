@@ -27,3 +27,6 @@ class RetryConfig:
         delay = self.delay_seconds
         if not isfinite(delay) or delay < MIN_DELAY_SECONDS:
             raise ValueError(f"Wait at least {MIN_DELAY_SECONDS} seconds between attempts")
+
+
+DEFAULT_RETRY_CONFIG = RetryConfig()
