@@ -4,7 +4,7 @@ from typing import assert_type
 
 from dht_pi import DHT22, RetryConfig, Sensor, read, read_retry
 from dht_pi.driver import Driver
-from dht_pi.types import ReadingInterface, SensorInterface
+from dht_pi.types.interfaces import ReadingInterface, SensorInterface
 
 
 def display(reading: ReadingInterface) -> None:

@@ -1,4 +1,4 @@
-from dht_pi.types import SensorInterface
+from dht_pi.types.interfaces import SensorInterface
 from rig import SensorRig, sample
 
 
