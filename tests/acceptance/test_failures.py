@@ -1,4 +1,4 @@
-from rig import GPIO_FAILURE, TIMEOUT, SensorRig, sample
+from tests.support.rig import GPIO_FAILURE, TIMEOUT, SensorRig, sample
 
 
 class Failures(SensorRig):

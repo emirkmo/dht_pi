@@ -7,13 +7,13 @@ import textwrap
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PROBE = """
 import sys
 from unittest.mock import patch
 
-sys.path[:0] = [sys.argv[1], sys.argv[2]]
-from scripted_driver import ScriptedDriver
+sys.path.insert(0, sys.argv[1])
+from tests.support.scripted_driver import ScriptedDriver
 
 attempts = []
 failure = ImportError("native library unavailable for this test")
@@ -36,7 +36,7 @@ class DriverLoading(unittest.TestCase):
     def in_fresh_process(self, scenario):
         result = subprocess.run(
             [sys.executable, "-I", "-S", "-B", "-c",
-             PROBE + textwrap.dedent(scenario), str(ROOT), str(ROOT / "tests")],
+             PROBE + textwrap.dedent(scenario), str(ROOT)],
             capture_output=True, text=True, timeout=10,
         )
         self.assertEqual(result.returncode, 0, result.stderr)

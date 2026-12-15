@@ -13,7 +13,7 @@ import unittest
 class DriverContract(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        source = Path(__file__).resolve().parents[1] / "source"
+        source = Path(__file__).resolve().parents[2] / "source"
         directory = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
         fixture = directory / "acquire.c"
         fixture.write_text("""

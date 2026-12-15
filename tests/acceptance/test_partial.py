@@ -1,6 +1,6 @@
 from dht_pi.driver import Driver
-from scripted_driver import ScriptedDriver
-from rig import CHECKSUM_FAILURE, TIMEOUT, SensorRig, sample
+from tests.support.scripted_driver import ScriptedDriver
+from tests.support.rig import CHECKSUM_FAILURE, TIMEOUT, SensorRig, sample
 
 
 class FirstSuccessfulSample:

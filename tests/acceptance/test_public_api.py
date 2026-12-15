@@ -1,4 +1,4 @@
-from rig import SensorRig, sample
+from tests.support.rig import SensorRig, sample
 
 
 class PublicInterface(SensorRig):

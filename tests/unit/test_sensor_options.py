@@ -1,7 +1,7 @@
 """Decisions specific to this implementation, beyond the original 72 examples."""
 
-from scripted_driver import ScriptedDriver
-from rig import SensorRig, sample
+from tests.support.scripted_driver import ScriptedDriver
+from tests.support.rig import SensorRig, sample
 
 
 class SensorOptions(SensorRig):

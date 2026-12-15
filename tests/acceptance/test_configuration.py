@@ -1,5 +1,5 @@
 from dht_pi.types.interfaces import SensorInterface
-from rig import SensorRig, sample
+from tests.support.rig import SensorRig, sample
 
 
 class Configuration(SensorRig):

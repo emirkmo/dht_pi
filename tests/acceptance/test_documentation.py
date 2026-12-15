@@ -4,10 +4,10 @@ import re
 import unittest
 from pathlib import Path
 
-from rig import TIMEOUT, SensorRig, sample
+from tests.support.rig import TIMEOUT, SensorRig, sample
 
 
-README = (Path(__file__).resolve().parents[1] / "README.md").read_text()
+README = (Path(__file__).resolve().parents[2] / "README.md").read_text()
 
 
 class SamplingGuidance(unittest.TestCase):

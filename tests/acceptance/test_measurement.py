@@ -1,4 +1,4 @@
-from rig import CHECKSUM_FAILURE, TIMEOUT, SensorRig, sample
+from tests.support.rig import CHECKSUM_FAILURE, TIMEOUT, SensorRig, sample
 
 
 class Measurement(SensorRig):

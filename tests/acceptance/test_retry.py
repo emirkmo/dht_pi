@@ -1,6 +1,6 @@
 from itertools import product
 
-from rig import CHECKSUM_FAILURE, GPIO_FAILURE, TIMEOUT, SensorRig, sample
+from tests.support.rig import CHECKSUM_FAILURE, GPIO_FAILURE, TIMEOUT, SensorRig, sample
 
 
 GOOD = sample(47, -2.5)
