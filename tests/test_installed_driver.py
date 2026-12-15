@@ -34,7 +34,8 @@ class BundledDriver(unittest.TestCase):
                 cwd=project, check=True,
             )
             subprocess.run(
-                ["uv", "add", "--no-index", "--find-links", wheels, "--no-build", "dht-pi"],
+                ["uv", "add", "--python", sys.executable,
+                 "--no-index", "--find-links", wheels, "--no-build", "dht-pi"],
                 cwd=project, check=True,
             )
             subprocess.run(
