@@ -15,6 +15,12 @@ class RetryConfig:
     delay_seconds: int | float = MIN_DELAY_SECONDS
 
     def __post_init__(self) -> None:
+        self.validate()
+
+    def validate(self) -> None:
+        # Reject fractional retry counts before accessing the sensor.
+        if not isinstance(self.retries, int):
+            raise TypeError("retries must be an integer")
         if self.retries < 0:
             raise ValueError("retries cannot be negative")
 

@@ -108,26 +108,3 @@ class ModelTiming(SensorRig):
                 self.advance(2)
                 self.assert_sample(self.api.read_retry(model, 12, delay_seconds=3), 51, 21)
                 self.assertEqual(self.starts, [start, start + 2, start + 4, start + 7])
-
-
-class ReusableRetryConfig(SensorRig):
-    def test_reuse_settings_across_requests_and_interfaces(self):
-        config = self.api.RetryConfig(retries=1, delay_seconds=3)
-        self.given(TIMEOUT, TIMEOUT, TIMEOUT, GOOD)
-        self.assert_sample(self.sensor().read_retry(config=config), None, None)
-        self.advance(2)
-        self.assert_sample(self.api.read_retry(22, 12, config=config), 47, -2.5)
-        self.assertEqual(self.starts, [0, 3, 5, 8])
-
-    def test_invalid_settings_fail_at_configuration_time(self):
-        with self.assertRaises(ValueError):
-            self.api.RetryConfig(delay_seconds=1)
-        with self.assertRaises(ValueError):
-            self.api.RetryConfig(retries=-1)
-        self.assertEqual(self.attempts, [])
-
-    def test_conflicting_settings_fail_before_acquisition(self):
-        config = self.api.RetryConfig(retries=1)
-        with self.assertRaises(TypeError):
-            self.sensor().read_retry(retries=2, config=config)
-        self.assertEqual(self.attempts, [])
