@@ -3,6 +3,18 @@ from rig import CHECKSUM_FAILURE, TIMEOUT, SensorRig, sample
 
 
 class FirstSuccessfulSample:
+    def test_empty_success_waits_for_the_first_available_value(self):
+        device = ScriptedDriver((0, None, None), (0, None, 0.0), sample(55, 20))
+        self.assert_sample(self.reader(device)(), None, 0.0)
+        self.assertEqual(self.now, 2)
+        self.assertEqual(device.requests, [(22, 12)] * 2)
+
+    def test_empty_successes_consume_the_retry_budget(self):
+        device = ScriptedDriver((0, None, None), (0, None, None), sample(55, 20))
+        self.assert_sample(self.reader(device)(retries=1), None, None)
+        self.assertEqual(self.now, 2)
+        self.assertEqual(device.requests, [(22, 12)] * 2)
+
     def test_temperature_alone_ends_retries_and_leaves_next_frame_for_next_request(self):
         device = ScriptedDriver((0, None, 21.5), (0, 55.0, None), TIMEOUT)
         request = self.reader(device)

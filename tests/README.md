@@ -65,7 +65,10 @@ The scope of custom model codes on the convenience APIs is open for review.
 The default strategy accepts the first successful frame containing either
 measurement. Return that frame immediately, preserving any missing field.
 Never merge frames. Timeout and checksum failures make the entire payload
-unavailable. The status-zero case with both fields absent is still open.
+unavailable. A successful frame with both fields absent consumes an attempt.
+Retry after the configured pause if budget remains. Otherwise return an
+unavailable reading. A future status-only strategy could accept that frame
+immediately.
 Keep the stopping rule replaceable. Additional strategies and their public
 configuration syntax are deferred.
 
