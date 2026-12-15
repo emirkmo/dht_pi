@@ -25,19 +25,3 @@ class RetryConfig:
         delay = self.delay_seconds
         if not isfinite(delay) or delay < MIN_DELAY_SECONDS:
             raise ValueError(f"Wait at least {MIN_DELAY_SECONDS} seconds between attempts")
-
-
-DEFAULT_RETRY = RetryConfig()
-
-
-def select_retry_config(
-    retries: int,
-    delay_seconds: float,
-    config: RetryConfig | None,
-) -> RetryConfig:
-    """Select a supplied configuration or build one from individual settings."""
-    if type(retries) is int and retries == DEFAULT_RETRIES and delay_seconds == MIN_DELAY_SECONDS:
-        return DEFAULT_RETRY if config is None else config
-    if config is not None:
-        raise TypeError("Choose config or individual retry settings")
-    return RetryConfig(retries, delay_seconds)
