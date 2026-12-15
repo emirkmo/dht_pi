@@ -27,7 +27,7 @@ class BlockNative:
 sys.meta_path.insert(0, BlockNative())
 pauses = []
 patch("time.sleep", pauses.append).start()
-from dht_pi import DHT22, Sensor, read, read_retry
+from dht_pi import DHT22, Sensor
 assert not attempts, attempts
 """
 
@@ -58,12 +58,12 @@ class DriverLoading(unittest.TestCase):
             device = ScriptedDriver((0, 51.0, 18.0), (0, 49.0, 20.0))
             sensor = Sensor(sensor=DHT22, pin=12, driver=device)
             assert tuple(sensor.read()) == (51.0, 18.0)
-            assert tuple(read(DHT22, 17, driver=device)) == (49.0, 20.0)
+            assert tuple(Sensor(DHT22, 17, driver=device).read()) == (49.0, 20.0)
             assert device.requests == [(22, 12), (22, 17)]
             assert not attempts, attempts
         """)
 
-    def test_both_retry_apis_use_the_selected_driver_until_a_value_arrives(self):
+    def test_sensors_use_the_selected_driver_until_a_value_arrives(self):
         self.in_fresh_process("""
             device = ScriptedDriver(
                 (-1, 0.0, 0.0), (0, None, 0.0),
@@ -79,7 +79,7 @@ class DriverLoading(unittest.TestCase):
             device.read = timed_read
             sensor = Sensor(sensor=DHT22, pin=12, driver=device)
             assert tuple(sensor.read_retry()) == (None, 0.0)
-            assert tuple(read_retry(DHT22, 17, driver=device)) == (50.0, None)
+            assert tuple(Sensor(DHT22, 17, driver=device).read_retry()) == (50.0, None)
             assert device.requests == [(22, 12)] * 2 + [(22, 17)] * 2
             assert starts == [0, 2, 2, 4], starts
             assert sum(pauses) == 4, pauses
@@ -101,6 +101,6 @@ class DriverLoading(unittest.TestCase):
 
             device = ScriptedDriver((0, 55.0, 23.0))
             previous = attempts.copy()
-            assert tuple(read(DHT22, 12, driver=device)) == (55.0, 23.0)
+            assert tuple(Sensor(DHT22, 12, driver=device).read()) == (55.0, 23.0)
             assert attempts == previous
         """)

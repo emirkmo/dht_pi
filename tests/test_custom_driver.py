@@ -25,7 +25,7 @@ class DriverSelection(SensorRig):
     def test_advanced_caller_can_address_a_driver_specific_model(self):
         device = ScriptedDriver(sample(61.123, 19.456))
         driver: Driver = device
-        result = self.api.read(731, 12, driver=driver)
+        result = self.api.Sensor(731, 12, driver=driver).read()
         self.assert_sample(result, 61.123, 19.456)
         self.assertEqual(device.requests, [(731, 12)])
         self.assertEqual(self.attempts, [])
@@ -33,14 +33,14 @@ class DriverSelection(SensorRig):
     def test_custom_driver_can_decline_a_model_without_native_fallback(self):
         device = ScriptedDriver((-3, None, None))
         with self.assertRaises(RuntimeError):
-            self.api.read(731, 12, driver=device)
+            self.api.Sensor(731, 12, driver=device).read()
         self.assertEqual(device.requests, [(731, 12)])
         self.assertEqual(self.attempts, [])
 
     def test_unknown_status_identifies_the_failure_and_stops_retries(self):
         device = ScriptedDriver((-99, None, None), sample(60, 18))
         with self.assertRaisesRegex(RuntimeError, "-99"):
-            self.api.read_retry(self.api.DHT22, 12, driver=device)
+            self.api.Sensor(self.api.DHT22, 12, driver=device).read_retry()
         self.assertEqual(device.requests, [(22, 12)])
         self.assertEqual(self.now, 0)
 
@@ -50,27 +50,25 @@ class DriverSelection(SensorRig):
         self.assert_sample(default.read(), 44, 18)
         device = ScriptedDriver((-4, 0.0, 0.0))
         with self.assertRaises(RuntimeError):
-            self.api.read_retry(self.api.DHT22, 12, driver=device)
+            self.api.Sensor(self.api.DHT22, 12, driver=device).read_retry()
         self.assertEqual(device.requests, [(22, 12)])
         self.assertEqual(self.attempts, [(0, 22, 12)])
         self.advance(2)
         self.assert_sample(default.read(), 45, 19)
 
     def test_driver_selection_requires_a_keyword(self):
-        for entry in (self.api.Sensor, self.api.read):
-            with self.subTest(entry=entry):
-                device = ScriptedDriver(sample(50, 20))
-                with self.assertRaises(TypeError):
-                    entry(22, 12, device)
-                self.assertEqual(device.requests, [])
-                self.assertEqual(self.attempts, [])
+        device = ScriptedDriver(sample(50, 20))
+        with self.assertRaises(TypeError):
+            self.api.Sensor(22, 12, device)
+        self.assertEqual(device.requests, [])
+        self.assertEqual(self.attempts, [])
 
     def test_custom_io_error_reaches_caller_without_retry_or_fallback(self):
         device = Mock(spec=Driver)
         device.read.side_effect = OSError(5, "I/O error")
         self.given(sample(45, 20))
         with self.assertRaises(OSError) as raised:
-            self.api.read_retry(22, 12, driver=device)
+            self.api.Sensor(22, 12, driver=device).read_retry()
         self.assertEqual(raised.exception.errno, 5)
         device.read.assert_called_once_with(22, 12)
         self.assertEqual(self.attempts, [])

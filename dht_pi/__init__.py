@@ -21,11 +21,11 @@
 
 from .driver import Driver
 from .retry import RetryConfig
-from .reading import DHTResult, Reading, read, read_retry
+from .reading import DHTResult, Reading
 from .sensor import Sensor
 from .sensors import AM2302, DHT11, DHT22, SensorType
 
 __all__ = [
     "Sensor", "SensorType", "DHT11", "DHT22", "AM2302",
-    "Reading", "DHTResult", "Driver", "RetryConfig", "read", "read_retry",
+    "Reading", "DHTResult", "Driver", "RetryConfig",
 ]

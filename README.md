@@ -51,14 +51,13 @@ settings = RetryConfig(retries=2, delay_seconds=3)
 reading = room.read_retry(config=settings)
 ```
 
-You can reuse `settings` with other sensors and with the standalone
-`read_retry(DHT22, 12, config=settings)`. Use either a config or individual
-retry settings. The default allows 15 retries.
+You can reuse `settings` with other sensors. Pass either a config or individual
+retry settings.
 
 Readings expose `.humidity` in percent and `.temperature` in degrees Celsius
 and unpack in that order. Timeout and checksum failures leave both fields
-unavailable. The retry methods return the first successful frame with either
-measurement and preserve a missing field as `None`. GPIO and driver errors
+unavailable. `Sensor.read_retry()` returns the first successful frame with either
+measurement and preserves a missing field as `None`. GPIO and driver errors
 end the request and raise an exception.
 
 ## Configure a sensor or driver
@@ -68,12 +67,11 @@ to the data line (0–31). AM2302 uses the DHT22 model code. Use an integer
 for the pin. A value like `"12"` from a configuration file also works.
 
 A configured sensor is a frozen dataclass. Inspect `sensor.sensor` and
-`sensor.pin` or construct another sensor to change the wiring. You can also
-call `read(DHT22, 12)` or `read_retry(DHT22, 12)` directly.
+`sensor.pin` or construct another sensor to change the wiring.
 
-For simulation or other hardware, pass `driver=device` to any of `Sensor`,
-`read` or `read_retry`. All three accept custom integer model codes with
-a supplied driver. BCM pin bounds still apply. The bundled extension is
+For simulation or other hardware, pass `driver=device` when constructing a
+`Sensor`. A supplied driver can accept custom integer model codes. BCM pin
+bounds still apply. The bundled extension is
 loaded on the first read that needs it. If Python cannot import
 `dht_pi.Raspberry_Pi_Driver`, check that the extension built successfully
 when you installed dht-pi on your Pi.

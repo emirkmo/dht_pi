@@ -15,13 +15,13 @@ class PublicInterface(SensorRig):
     def test_default_star_import_includes_the_public_vocabulary(self):
         namespace = {}
         exec("from dht_pi import *", namespace)
-        expected = {"Sensor", "SensorType", "DHTResult", "Reading", "read",
-                    "read_retry", "DHT11", "DHT22", "AM2302"}
+        expected = {"Sensor", "SensorType", "DHTResult", "Reading",
+                    "DHT11", "DHT22", "AM2302"}
         self.assertFalse(expected.difference(namespace))
 
     def test_single_attempt_and_zero_retries_agree_on_missing_data(self):
         self.given((-1, 0.0, 0.0), (-1, 0.0, 0.0), sample(0, 0))
-        self.assert_sample(self.api.read(22, 12), None, None)
+        self.assert_sample(self.api.Sensor(22, 12).read(), None, None)
         self.advance(2)
         self.assert_sample(self.sensor().read_retry(retries=0), None, None)
         self.assertEqual(self.starts, [0, 2])

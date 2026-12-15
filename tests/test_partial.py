@@ -62,24 +62,16 @@ class FirstSuccessfulSample:
         self.assertEqual(self.now, 2)
 
 
-class FunctionalRetry(FirstSuccessfulSample, SensorRig):
-    def reader(self, device: Driver):
-        def acquire(**policy):
-            return self.api.read_retry(self.api.DHT22, 12, driver=device, **policy)
-
-        return acquire
-
-
 class SensorRetry(FirstSuccessfulSample, SensorRig):
     def reader(self, device: Driver):
         return self.api.Sensor(sensor=self.api.DHT22, pin=12, driver=device).read_retry
 
 
 class SingleAttempt(SensorRig):
-    def test_both_interfaces_preserve_the_missing_field(self):
+    def test_single_attempt_preserves_the_missing_field(self):
         device = ScriptedDriver((0, None, -3.5), (0, 48.5, None))
-        self.assert_sample(self.api.read(22, 12, driver=device), None, -3.5)
-        self.advance(2)
         sensor = self.api.Sensor(sensor=22, pin=12, driver=device)
+        self.assert_sample(sensor.read(), None, -3.5)
+        self.advance(2)
         self.assert_sample(sensor.read(), 48.5, None)
         self.assertEqual(device.requests, [(22, 12)] * 2)

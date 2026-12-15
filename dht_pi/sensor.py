@@ -1,10 +1,11 @@
 """A DHT sensor connected to a Raspberry Pi."""
 
+import time
 from dataclasses import dataclass, field
 
-from .driver import Driver
-from .reading import Reading, _read, _read_retry
-from .retry import DEFAULT_RETRIES, MIN_DELAY_SECONDS, RetryConfig
+from .driver import Driver, pi_driver
+from .reading import DHTResult, Reading
+from .retry import DEFAULT_RETRIES, DEFAULT_RETRY_CONFIG, MIN_DELAY_SECONDS, RetryConfig
 from .sensors import bcm_pin, model_code
 
 
@@ -33,7 +34,19 @@ class Sensor:
         want another try, or wait at least two seconds before reading the
         same sensor again. GPIO failures raise RuntimeError.
         """
-        return _read(self.sensor, self.pin, self.driver)
+        driver = pi_driver() if self.driver is None else self.driver
+        status, humidity, temperature = driver.read(int(self.sensor), self.pin)
+        match status:
+            case DHTResult.DHT_SUCCESS:
+                return Reading(humidity, temperature)
+            case DHTResult.DHT_ERROR_TIMEOUT | DHTResult.DHT_ERROR_CHECKSUM:
+                return Reading(None, None)
+            case DHTResult.DHT_ERROR_GPIO:
+                raise RuntimeError(f"GPIO access failed on BCM pin {self.pin}. Check GPIO permissions.")
+            case DHTResult.DHT_ERROR_ARGUMENT:
+                raise RuntimeError(f"Driver rejected model {self.sensor} or BCM pin {self.pin}")
+            case _:
+                raise RuntimeError(f"Unknown DHT driver status {status}")
 
     def read_retry(
         self,
@@ -51,4 +64,22 @@ class Sensor:
         You can unpack the result as humidity, temperature. A custom driver
         may return just one value. If all attempts fail, both values are None.
         """
-        return _read_retry(self.sensor, self.pin, self.driver, retries, delay_seconds, config)
+        # A float like 15.0 compares equal to the default but is not a retry count.
+        if (
+            not isinstance(retries, int)
+            or retries != DEFAULT_RETRIES
+            or delay_seconds != MIN_DELAY_SECONDS
+        ):
+            if config is not None:
+                raise TypeError("Choose config or individual retry settings")
+            config = RetryConfig(retries, delay_seconds)
+        elif config is None:
+            config = DEFAULT_RETRY_CONFIG
+
+        reading = self.read()
+        for _ in range(config.retries):
+            if reading.humidity is not None or reading.temperature is not None:
+                break
+            time.sleep(config.delay_seconds)
+            reading = self.read()
+        return reading

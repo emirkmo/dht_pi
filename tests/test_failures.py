@@ -13,7 +13,7 @@ class Failures(SensorRig):
         error = OSError(5, "I/O error")
         self.given(error, sample(45, 20))
         with self.assertRaises(OSError) as raised:
-            self.api.read_retry(22, 12)
+            self.api.Sensor(22, 12).read_retry()
         self.assertEqual(raised.exception.errno, 5)
         self.assertEqual(self.starts, [0])
 

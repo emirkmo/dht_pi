@@ -12,7 +12,7 @@ class Measurement(SensorRig):
         for humidity, temperature in [(0, 0), (100, -3.7), (110, 93), (45, -65)]:
             with self.subTest(humidity=humidity, temperature=temperature):
                 self.given(sample(humidity, temperature))
-                result = self.api.read_retry(22, 12)
+                result = self.api.Sensor(22, 12).read_retry()
                 self.assert_sample(result, humidity, temperature)
 
     def test_single_attempt_reports_missing_data_even_if_next_sample_would_work(self):
@@ -20,7 +20,7 @@ class Measurement(SensorRig):
             with self.subTest(failure=failure):
                 self.given(failure, sample(60.1, -3.7))
                 started = self.now
-                self.assert_sample(self.api.read(self.api.DHT22, 12), None, None)
+                self.assert_sample(self.api.Sensor(self.api.DHT22, 12).read(), None, None)
                 self.assertEqual(self.now, started)
                 self.advance(2)
                 self.assert_sample(self.sensor().read(), 60.1, -3.7)
@@ -48,13 +48,14 @@ class Measurement(SensorRig):
         self.assert_sample(indoor.read_retry(), 53, 24)
         self.assertEqual(self.attempts, [(0, 22, 12), (0, 11, 17), (2, 22, 12)])
 
-    def test_functional_caller_can_observe_a_change_after_a_missed_sample(self):
-        for acquire, options in ((self.api.read, {}), (self.api.read_retry, {"retries": 0})):
+    def test_caller_can_observe_a_change_after_a_missed_sample(self):
+        sensor = self.sensor()
+        for acquire, options in ((sensor.read, {}), (sensor.read_retry, {"retries": 0})):
             with self.subTest(acquire=acquire):
                 self.given(sample(42, 19), TIMEOUT, sample(58, 24))
-                self.assert_sample(acquire(22, 12, **options), 42, 19)
+                self.assert_sample(acquire(**options), 42, 19)
                 self.advance(2)
-                self.assert_sample(acquire(22, 12, **options), None, None)
+                self.assert_sample(acquire(**options), None, None)
                 self.advance(2)
-                self.assert_sample(acquire(22, 12, **options), 58, 24)
+                self.assert_sample(acquire(**options), 58, 24)
                 self.advance(2)
