@@ -40,3 +40,15 @@ class DriverSelection(SensorRig):
             self.api.read_retry(self.api.DHT22, 12, driver=device)
         self.assertEqual(device.requests, [(22, 12)])
         self.assertEqual(self.now, 0)
+
+    def test_custom_failure_leaves_default_sensor_available_for_its_own_request(self):
+        default = self.sensor()
+        self.given(sample(44, 18), sample(45, 19))
+        self.assert_sample(default.read(), 44, 18)
+        device = ScriptedDriver((-4, 0.0, 0.0))
+        with self.assertRaises(RuntimeError):
+            self.api.read_retry(self.api.DHT22, 12, driver=device)
+        self.assertEqual(device.requests, [(22, 12)])
+        self.assertEqual(self.attempts, [(0, 22, 12)])
+        self.advance(2)
+        self.assert_sample(default.read(), 45, 19)
