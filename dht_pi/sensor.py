@@ -38,7 +38,7 @@ class Sensor:
     def read_retry(
         self,
         retries: int = DEFAULT_RETRIES,
-        delay_seconds: float = MIN_DELAY_SECONDS,
+        delay_seconds: int | float = MIN_DELAY_SECONDS,
         *,
         config: RetryConfig | None = None,
     ) -> Reading:

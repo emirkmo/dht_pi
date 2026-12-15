@@ -13,7 +13,7 @@ class RetryConfig:
     """How many more tries to allow and how long to wait after a missed sample."""
 
     retries: int = DEFAULT_RETRIES
-    delay_seconds: float = MIN_DELAY_SECONDS
+    delay_seconds: int | float = MIN_DELAY_SECONDS
 
     def __post_init__(self) -> None:
         if not _is_retry_count(self.retries):
@@ -34,5 +34,5 @@ def _is_retry_count(value: object) -> TypeGuard[int]:
 
 
 def _is_delay_seconds(value: object) -> TypeGuard[int | float]:
-    # isfinite() accepts some numbers that time.sleep() cannot use.
+    # Exclude booleans even though Python treats them as integers.
     return isinstance(value, (int, float)) and not isinstance(value, bool)

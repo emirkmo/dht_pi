@@ -37,7 +37,7 @@ def read_retry(
     sensor: int,
     pin: int,
     retries: int = DEFAULT_RETRIES,
-    delay_seconds: float = MIN_DELAY_SECONDS,
+    delay_seconds: int | float = MIN_DELAY_SECONDS,
     *,
     driver: Driver | None = None,
     config: RetryConfig | None = None,
@@ -81,7 +81,7 @@ def _read_retry(
     pin: int,
     driver: Driver | None,
     retries: int,
-    delay_seconds: float,
+    delay_seconds: int | float,
     config: RetryConfig | None,
 ) -> Reading:
     if config is None:

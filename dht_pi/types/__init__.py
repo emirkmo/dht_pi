@@ -29,6 +29,6 @@ class SensorInterface(Protocol):
         self,
         *,
         retries: int = ...,
-        delay_seconds: float = ...,
+        delay_seconds: int | float = ...,
         config: RetryConfig | None = ...,
     ) -> ReadingInterface: ...
