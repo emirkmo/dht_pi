@@ -1,4 +1,4 @@
-# Python wrapper acceptance exercise
+# Python wrapper acceptance tests
 
 Start with the sensor and a consumer application. Run from the repository root
 with Python 3.11+, uv, a C compiler and Python development headers.
@@ -14,7 +14,7 @@ The test protocols describe how callers use the objects. No inheritance or
 public protocol definitions are required. The static examples use integer
 pins and expect an int back. Runtime examples also exercise wiring input
 conveniences without requiring wider parameter annotations. Pyright runs
-separately through uv and will report missing symbols until the API exists.
+separately through uv.
 
 The public package exposes Sensor, SensorType, Reading, DHTResult, DHT11,
 DHT22, AM2302, read and read_retry. Preserve the existing dht_pi.reading.DHTResult import. Reading provides named humidity (percent)
@@ -23,9 +23,9 @@ control of scheduling independent requests. Include a runnable first Python
 example in README.md showing a DHT22 on BCM 12, printing both measurements or a clear unavailable message without raw None values,
 and explain the two-second minimum in the surrounding prose.
 
-The Python wrapper is intentionally absent at the review checkpoint. Expect
-missing public API errors and a failing sampling guidance check. The two
-binding tests can run independently.
+The original 72 acceptance examples predate the implementation. Four more
+in test_sensor_options.py cover the chosen configuration and driver behavior.
+The two binding tests can run independently.
 
 ```sh
 python3 -m unittest discover -s tests -p test_driver_contract.py -v
@@ -56,12 +56,8 @@ python3 -m unittest discover -s tests -p test_driver_contract.py -v
    shape and integer argument parsing. It does not exercise GPIO or decode
    physical pulses.
 
-## Handoff after review
+## Simulated time and hardware
 
-Work in small red-green-refactor cycles. Begin with one named example. Keep
-the native source intact. The approved examples are the acceptance criteria.
-Raise ambiguities for review before altering them. Use the standard library
-and keep configuration, timing and driver details out of consumer examples.
 The rig substitutes the native module and time.sleep before package import.
 Use time.sleep for retry pauses so the rig can advance simulated time and
 interrupt a pause without waiting in real time. Tests observe acquisition
@@ -112,7 +108,8 @@ The optional keyword-only argument `driver=` selects a backend for `Sensor`,
 single attempts, read with an explicitly supplied custom driver forwards its
 integer model code to that driver. An unknown code must never silently fall
 back to the Pi driver. The example code 731 belongs only to the test device.
-Custom model codes on the convenience APIs are unspecified. Document your choice.
+This implementation also forwards custom integer codes with an explicit
+driver on Sensor and read_retry.
 
 The default strategy accepts the first successful frame containing either
 measurement. Return that frame immediately, preserving any missing field.

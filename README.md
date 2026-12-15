@@ -1,5 +1,4 @@
-# DHT_PI 
-=======================
+# dht-pi
 
 Simplified & Modernized fork of Adafruit's Deprecated Python DHT Sensor Library, limited to
 currently supported versions of Raspberry PI (Pi 2+, but create an issue if you want a Pi 1 port).
@@ -9,67 +8,72 @@ from [DHT11, DHT22, AND AM2302 sensors](https://www.adafruit.com/products/385) v
 For modern support by Adafruit, see their [CircuitPython libraries](https://learn.adafruit.com/dht-humidity-sensing-on-raspberry-pi-with-gdocs-logging/python-setup).
 
 However, this simple library following modern python packaging was created because
-`CircuitPython` is a convoluted Kitchen sink that is difficult to use. 
+`CircuitPython` is a convoluted Kitchen sink that is difficult to use.
 I wouldn't recommend it.
 
 This fork is not affiliated with Adafruit in any way. All copyrights belong to them except
 for heavily modified or new code.
 
-## Installation
+## Take a reading
 
-You can install from Pypi using your favorite package manager (such as `pip` or `uv`).
-I recommend using [uv]()
+On a Raspberry Pi supported by the bundled driver, install with `uv add dht-pi`.
+The example uses a DHT22 wired to BCM GPIO 12.
 
-```sh
-uv add dht_pi
-# pip install dht_pi
-```
+```python
+from dht_pi import DHT22, Sensor
 
-Designed for Python 3.11+. Create an issue or PR if you want support/port for earlier 3.X versions.
-We don't even build for them.
-
-## Usage
-
-There is a safe class-based endpoint and a slightly less safe functional endpoint.
-
-```Python
-from dht_pi import Sensor, DHT11 # or DHT22, AM2302 or #SensorType and do SensorType.DHT11
-
-GPIO_PIN = 12 # Or whichever GPIO PIN you used for the data link
-
-sensor = Sensor(sensor_type=DHT11, pin=GPIO_PIN) 
-reading = sensor.read_retry() 
-# Better to use `sensor.read_retry` instead of `sensor.read`, which gives `None` readings much more readily.
-print(reading.humidity, reading.temperature)
-
-# Equivalent, but easy to mix up the order:
+sensor = Sensor(sensor=DHT22, pin=12)
 humidity, temperature = sensor.read_retry()
-print(humidity, temperature)
+
+if humidity is not None:
+    print(f"Humidity {humidity:.1f}%")
+if temperature is not None:
+    print(f"Temperature {temperature:.1f} °C")
+if humidity is None and temperature is None:
+    print("Sensor reading unavailable.")
 ```
 
-Functional endpoint:
-```Python
-from dht_pi import SensorType, read_retry, read
+Allow at least 2 seconds between samples from the same sensor, including
+DHT11 and AM2302. Schedule separate calls yourself. Within a retry request,
+`read_retry()` waits at least 2 seconds after an unsuccessful attempt ends.
+The default budget is 15 additional attempts. Use `read()` for one attempt or
+set `retries` and `delay_seconds` on `read_retry()` to control the wait.
 
-GPIO_PIN = 12 # Or whichever GPIO PIN you used for the data link
-reading = read_retry(sensor=SensorType.DHT22, pin=GPIO_PIN)
+Readings expose `.humidity` in percent and `.temperature` in degrees Celsius
+and unpack in that order. Timeout and checksum failures leave both fields
+unavailable. The retry methods return the first successful frame with either
+measurement and preserve a missing field as `None`. GPIO and driver errors
+end the request and raise an exception.
 
-# Most dangerous:
-humidity, temperature = read(sensor=SensorType.DHT22.value, pin=GPIO_PIN)
+## Configure a sensor or driver
+
+Choose DHT11, DHT22 or AM2302 and the BCM number of the GPIO pin you wired
+to the data line (0–31). AM2302 uses the DHT22 model code. Use an integer
+for the pin. A value like `"12"` from a configuration file also works.
+
+A configured sensor is a frozen dataclass. Inspect `sensor.sensor` and
+`sensor.pin` or construct another sensor to change the wiring. You can also
+call `read(DHT22, 12)` or `read_retry(DHT22, 12)` directly.
+
+For simulation or other hardware, pass `driver=device` to any of `Sensor`,
+`read` or `read_retry`. All three accept custom integer model codes with
+a supplied driver. BCM pin bounds still apply. The bundled extension is
+loaded only when you request a default acquisition.
+
+A driver implements `read(model, pin)` with two positional integers and
+returns a status code from `DHTResult`, humidity and temperature, in that
+order. A successful response may omit either measurement. For example,
+
+```python
+from dht_pi import DHTResult, Sensor
+
+class Thermometer:
+    def read(self, model: int, pin: int, /) -> tuple[int, None, float]:
+        return DHTResult.DHT_SUCCESS, None, 21.5
+
+room = Sensor(sensor=501, pin=12, driver=Thermometer())
+print(room.read_retry().temperature)
 ```
-
-## Running directly on a Raspberry Pi
-
-Ensure that your Pi can compile and download Python extensions (such as with `pip`).
-Modern Raspbian ships with Python 3.11 and `pip`.
-I would still recommend [uv](https://docs.astral.sh/uv/getting-started/installation/)
-(Technically, you can even install `uv` via `pip`).
-Then simply run:
-
-Upcoming:
-- Shell scripts.
-
-Note: Below is from the original repo
 
 ## Original Author
 
