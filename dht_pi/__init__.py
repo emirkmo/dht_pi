@@ -21,9 +21,9 @@
 
 from .retry import RetryConfig
 from .reading import DHTResult, Reading
-from .sensor import Sensor
+from .sensor.sensor import Sensor
 from .types.interfaces import Driver
-from .types.sensors import AM2302, DHT11, DHT22, SensorType
+from .sensor.dht_sensors import AM2302, DHT11, DHT22, SensorType
 
 __all__ = [
     "Sensor", "SensorType", "DHT11", "DHT22", "AM2302",

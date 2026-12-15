@@ -6,11 +6,11 @@ from decimal import Decimal
 from numbers import Real
 from operator import index
 
-from .drivers.raspberry_pi import pi_driver
-from .reading import DHTResult, Reading
-from .retry import DEFAULT_RETRIES, DEFAULT_RETRY_CONFIG, MIN_DELAY_SECONDS, RetryConfig
-from .types.interfaces import Driver
-from .types.sensors import SensorType
+from ..drivers.raspberry_pi import pi_driver
+from ..reading import DHTResult, Reading
+from ..retry import DEFAULT_RETRIES, DEFAULT_RETRY_CONFIG, MIN_DELAY_SECONDS, RetryConfig
+from ..types.interfaces import Driver
+from .dht_sensors import SensorType
 
 
 @dataclass(frozen=True)
