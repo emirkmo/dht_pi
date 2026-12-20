@@ -38,7 +38,7 @@ Allow at least 2 seconds between samples from the same sensor, including
 DHT11 and AM2302. Schedule separate calls yourself. Within a retry request,
 `read_retry()` waits at least 2 seconds after an unsuccessful attempt ends.
 The default budget is 15 additional attempts. Use `read()` for one attempt or
-set `retries` and `delay_seconds` on `read_retry()` to control the wait.
+set `retries` and `delay_seconds` on `RetryConfig` to control the wait.
 
 If you read a sensor regularly, choose your retry settings once. For example,
 to allow two more tries with a three-second pause after each missed reading,
@@ -51,9 +51,9 @@ room = Sensor(DHT22, pin=12, retry_config=settings)
 reading = room.read_retry()
 ```
 
-For a single call, pass `room.read_retry(config=other_settings)` or override
-one setting. For example, `room.read_retry(retries=1)` keeps the three-second
-pause. The next call uses the sensor’s settings again.
+To override both settings for one call, use
+`room.read_retry(override_config=RetryConfig(retries=1, delay_seconds=4))`.
+The next call uses the sensor's settings again.
 
 Readings expose `.humidity` in percent and `.temperature` in degrees Celsius
 and unpack in that order. Timeout and checksum failures leave both fields

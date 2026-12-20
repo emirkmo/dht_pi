@@ -1,3 +1,4 @@
+from dht_pi import RetryConfig
 from tests.support.rig import SensorRig, sample
 
 
@@ -23,5 +24,5 @@ class PublicInterface(SensorRig):
         self.given((-1, 0.0, 0.0), (-1, 0.0, 0.0), sample(0, 0))
         self.assert_sample(self.api.Sensor(22, 12).read(), None, None)
         self.advance(2)
-        self.assert_sample(self.sensor().read_retry(retries=0), None, None)
+        self.assert_sample(self.sensor().read_retry(RetryConfig(retries=0)), None, None)
         self.assertEqual(self.starts, [0, 2])

@@ -1,3 +1,4 @@
+from dht_pi import RetryConfig
 from tests.support.rig import CHECKSUM_FAILURE, TIMEOUT, SensorRig, sample
 
 
@@ -50,7 +51,7 @@ class Measurement(SensorRig):
 
     def test_caller_can_observe_a_change_after_a_missed_sample(self):
         sensor = self.sensor()
-        for acquire, options in ((sensor.read, {}), (sensor.read_retry, {"retries": 0})):
+        for acquire, options in ((sensor.read, {}), (sensor.read_retry, {"override_config": RetryConfig(retries=0)})):
             with self.subTest(acquire=acquire):
                 self.given(sample(42, 19), TIMEOUT, sample(58, 24))
                 self.assert_sample(acquire(**options), 42, 19)

@@ -1,4 +1,4 @@
-from dht_pi import Driver
+from dht_pi import Driver, RetryConfig
 from dht_pi.drivers.scripted import ScriptedDriver
 from tests.support.rig import CHECKSUM_FAILURE, TIMEOUT, SensorRig, sample
 
@@ -8,9 +8,9 @@ class FirstSuccessfulSample:
         device = ScriptedDriver(TIMEOUT, sample(54.123, -3.456))
         request = self.reader(device)
         with self.assertRaises(ValueError):
-            request(delay_seconds=1)
+            request(RetryConfig(delay_seconds=1))
         self.assertEqual(device.requests, [])
-        self.assert_sample(request(delay_seconds=3.5), 54.123, -3.456)
+        self.assert_sample(request(RetryConfig(delay_seconds=3.5)), 54.123, -3.456)
         self.assertEqual(device.requests, [(22, 12)] * 2)
         self.assertEqual(self.now, 3.5)
 
@@ -29,7 +29,7 @@ class FirstSuccessfulSample:
 
     def test_empty_successes_consume_the_retry_budget(self):
         device = ScriptedDriver((0, None, None), (0, None, None), sample(55, 20))
-        self.assert_sample(self.reader(device)(retries=1), None, None)
+        self.assert_sample(self.reader(device)(RetryConfig(retries=1)), None, None)
         self.assertEqual(self.now, 2)
         self.assertEqual(device.requests, [(22, 12)] * 2)
 
@@ -52,13 +52,13 @@ class FirstSuccessfulSample:
 
     def test_partial_success_after_transient_failures_stops_the_clock(self):
         device = ScriptedDriver(TIMEOUT, CHECKSUM_FAILURE, (0, None, 0.0), sample(55, 20))
-        self.assert_sample(self.reader(device)(retries=5), None, 0.0)
+        self.assert_sample(self.reader(device)(RetryConfig(retries=5)), None, 0.0)
         self.assertEqual(self.now, 4)
         self.assertEqual(device.requests, [(22, 12)] * 3)
 
     def test_failed_frame_cannot_supply_a_partial_measurement(self):
         device = ScriptedDriver((-2, None, 21.5), (0, 40.0, None))
-        self.assert_sample(self.reader(device)(retries=1), 40.0, None)
+        self.assert_sample(self.reader(device)(RetryConfig(retries=1)), 40.0, None)
         self.assertEqual(self.now, 2)
 
 

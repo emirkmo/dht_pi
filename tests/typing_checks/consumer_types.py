@@ -14,7 +14,7 @@ def display(reading: ReadingInterface) -> None:
 
 def monitor(sensor: SensorInterface) -> None:
     display(sensor.read())
-    display(sensor.read_retry(retries=1, delay_seconds=2.5))
+    display(sensor.read_retry(RetryConfig(retries=1, delay_seconds=2.5)))
 
 
 def use_library(pin: int, device: Driver) -> None:
@@ -22,5 +22,5 @@ def use_library(pin: int, device: Driver) -> None:
     assert_type(room.pin, int)
     monitor(room)
     config = RetryConfig(retries=2)
-    display(room.read_retry(config=config))
+    display(room.read_retry(override_config=config))
     monitor(Sensor(sensor=731, pin=pin, driver=device))

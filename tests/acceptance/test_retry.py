@@ -1,5 +1,6 @@
 from itertools import product
 
+from dht_pi import RetryConfig
 from tests.support.rig import CHECKSUM_FAILURE, GPIO_FAILURE, TIMEOUT, SensorRig, sample
 
 
@@ -21,9 +22,9 @@ class RetryContract:
                     count = allowed.index(terminal) + 1 if terminal else len(allowed)
                     if terminal == GPIO_FAILURE:
                         with self.assertRaisesRegex(RuntimeError, "GPIO"):
-                            self.request(retries=budget)
+                            self.request(RetryConfig(retries=budget))
                     else:
-                        result = self.request(retries=budget)
+                        result = self.request(RetryConfig(retries=budget))
                         expected = (47, -2.5) if terminal else (None, None)
                         self.assert_sample(result, *expected)
                     self.assertEqual(self.starts, list(range(0, 2 * count, 2)))
@@ -43,9 +44,9 @@ class RetryContract:
 
     def test_each_request_gets_its_full_budget(self):
         self.given(TIMEOUT, TIMEOUT, TIMEOUT, GOOD)
-        self.assert_sample(self.request(retries=1), None, None)
+        self.assert_sample(self.request(RetryConfig(retries=1)), None, None)
         self.advance(2)
-        self.assert_sample(self.request(retries=1), 47, -2.5)
+        self.assert_sample(self.request(RetryConfig(retries=1)), 47, -2.5)
 
     def test_configured_pause_follows_each_unsuccessful_attempt(self):
         self.duration = 0.5
@@ -54,7 +55,7 @@ class RetryContract:
                 self.now = 0
                 self.attempts.clear()
                 self.given(CHECKSUM_FAILURE, TIMEOUT, GOOD)
-                result = self.request(retries=2, delay_seconds=delay)
+                result = self.request(RetryConfig(retries=2, delay_seconds=delay))
                 self.assert_sample(result, 47, -2.5)
                 self.assertEqual(self.starts, [0, delay + 0.5, 2 * delay + 1])
                 self.assertEqual(self.now, 2 * delay + 1.5)
@@ -66,7 +67,7 @@ class RetryContract:
             with self.subTest(options=options):
                 self.given(GOOD)
                 with self.assertRaises(ValueError):
-                    self.request(**options)
+                    self.request(RetryConfig(**options))
                 self.assertEqual(self.attempts, [])
 
     def test_retry_budget_must_be_an_integer_before_acquisition(self):
@@ -74,7 +75,7 @@ class RetryContract:
             with self.subTest(retries=count):
                 self.given(GOOD)
                 with self.assertRaises(TypeError):
-                    self.request(retries=count)
+                    self.request(RetryConfig(retries=count))
                 self.assertEqual(self.attempts, [])
 
 
@@ -92,10 +93,10 @@ class ModelTiming(SensorRig):
                 start = self.now
                 self.attempts.clear()
                 with self.assertRaises(ValueError):
-                    sensor.read_retry(delay_seconds=1)
+                    sensor.read_retry(RetryConfig(delay_seconds=1))
                 self.assertEqual(self.attempts, [])
                 self.given(TIMEOUT, sample(50, 20), TIMEOUT, sample(51, 21))
                 self.assert_sample(sensor.read_retry(), 50, 20)
                 self.advance(2)
-                self.assert_sample(sensor.read_retry(delay_seconds=3), 51, 21)
+                self.assert_sample(sensor.read_retry(RetryConfig(delay_seconds=3)), 51, 21)
                 self.assertEqual(self.starts, [start, start + 2, start + 4, start + 7])

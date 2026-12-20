@@ -5,7 +5,6 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from numbers import Real
 from operator import index
-from types import EllipsisType
 
 from ..drivers.raspberry_pi import pi_driver
 from ..reading import DHTResult, Reading
@@ -54,32 +53,16 @@ class Sensor:
             case _:
                 raise RuntimeError(f"Unknown DHT driver status {status}")
 
-    def read_retry(
-        self,
-        retries: int | EllipsisType = ...,
-        delay_seconds: int | float | EllipsisType = ...,
-        *,
-        config: RetryConfig | None = None,
-    ) -> Reading:
+    def read_retry(self, override_config: RetryConfig | None = None) -> Reading:
         """Read humidity (%) and temperature (°C), trying again after a missed sample.
 
-        Use this sensor's retry settings unless you pass a different config
-        or override individual settings for this call. Set retries=0 for one
-        try. GPIO failures raise RuntimeError immediately.
+        Pass a RetryConfig to override this sensor's settings for one call.
+        Use read() for a single attempt. GPIO failures raise RuntimeError immediately.
 
         You can unpack the result as humidity, temperature. A custom driver
         may return just one value. If all attempts fail, both values are None.
         """
-        if retries is not ... or delay_seconds is not ...:
-            if config is not None:
-                raise TypeError("Choose config or individual retry settings")
-            config = RetryConfig(
-                self.retry_config.retries if retries is ... else retries,
-                self.retry_config.delay_seconds if delay_seconds is ... else delay_seconds,
-            )
-        elif config is None:
-            config = self.retry_config
-
+        config = self.retry_config if override_config is None else override_config
         reading = self.read()
         for _ in range(config.retries):
             if reading.humidity is not None or reading.temperature is not None:

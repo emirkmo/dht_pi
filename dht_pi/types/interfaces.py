@@ -33,10 +33,4 @@ class SensorInterface(Protocol):
 
     def read(self) -> ReadingInterface: ...
 
-    def read_retry(
-        self,
-        *,
-        retries: int = ...,
-        delay_seconds: int | float = ...,
-        config: RetryConfig | None = ...,
-    ) -> ReadingInterface: ...
+    def read_retry(self, override_config: RetryConfig | None = None) -> ReadingInterface: ...
