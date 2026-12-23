@@ -16,7 +16,7 @@ class Sensor:
         if self.pin is None or int(self.pin) < 0 or int(self.pin) > 31:
             raise ValueError('Pin must be a valid GPIO number 0 to 31.')
         # Help typing noobs:
-        self.pin = int(self.pin) 
+        self.pin = int(self.pin)
         self.sensor = SensorType(self.sensor)
 
     def read(self) -> Reading:
@@ -35,12 +35,11 @@ class Sensor:
         specified pin and return a tuple of humidity (as a floating point value
         in percent) and temperature (as a floating point value in Celsius).
         Unlike the read function, this read_retry function will attempt to read
-        multiple times (up to the specified max retries) until a good reading can be
-        found. If a good reading cannot be found after the amount of retries, a tuple
-        of (None, None) is returned. The delay between retries is by default 2
-        seconds, but can be overridden. 
+        multiple times (up to the specified max retries, in addition to the initial
+        attempt) until a good reading can be found. If a good reading cannot be
+        found after the amount of retries, a tuple of (None, None) is returned.
+        Negative retry counts raise ValueError. The delay between retries is by
+        default 2 seconds, but can be overridden.
         Note: the DHT sensor cannot be read faster than about once every 2 seconds.
         """
-        if delay_seconds < 2:
-            raise ValueError("DHT sensor cannot be read more than every 2 seconds!")
-        read_retry(sensor=self.sensor, pin=self.pin, retries=retries, delay_seconds=delay_seconds)
+        return read_retry(self.sensor, self.pin, retries, delay_seconds)

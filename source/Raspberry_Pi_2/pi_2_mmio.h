@@ -48,15 +48,15 @@ static inline void pi_2_mmio_set_output(const int gpio_number) {
 }
 
 static inline void pi_2_mmio_set_high(const int gpio_number) {
-  *(pi_2_mmio_gpio+7) = 1 << gpio_number;
+  *(pi_2_mmio_gpio+7) = UINT32_C(1) << gpio_number;
 }
 
 static inline void pi_2_mmio_set_low(const int gpio_number) {
-  *(pi_2_mmio_gpio+10) = 1 << gpio_number;
+  *(pi_2_mmio_gpio+10) = UINT32_C(1) << gpio_number;
 }
 
 static inline uint32_t pi_2_mmio_input(const int gpio_number) {
-  return *(pi_2_mmio_gpio+13) & (1 << gpio_number);
+  return *(pi_2_mmio_gpio+13) & (UINT32_C(1) << gpio_number);
 }
 
 #endif

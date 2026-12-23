@@ -1,4 +1,4 @@
-# DHT_PI 
+# DHT_PI
 =======================
 
 Simplified & Modernized fork of Adafruit's Deprecated Python DHT Sensor Library, limited to
@@ -9,7 +9,7 @@ from [DHT11, DHT22, AND AM2302 sensors](https://www.adafruit.com/products/385) v
 For modern support by Adafruit, see their [CircuitPython libraries](https://learn.adafruit.com/dht-humidity-sensing-on-raspberry-pi-with-gdocs-logging/python-setup).
 
 However, this simple library following modern python packaging was created because
-`CircuitPython` is a convoluted Kitchen sink that is difficult to use. 
+`CircuitPython` is a convoluted Kitchen sink that is difficult to use.
 I wouldn't recommend it.
 
 This fork is not affiliated with Adafruit in any way. All copyrights belong to them except
@@ -37,8 +37,8 @@ from dht_pi import Sensor, DHT11 # or DHT22, AM2302 or #SensorType and do Sensor
 
 GPIO_PIN = 12 # Or whichever GPIO PIN you used for the data link
 
-sensor = Sensor(sensor_type=DHT11, pin=GPIO_PIN) 
-reading = sensor.read_retry() 
+sensor = Sensor(sensor=DHT11, pin=GPIO_PIN)
+reading = sensor.read_retry()
 # Better to use `sensor.read_retry` instead of `sensor.read`, which gives `None` readings much more readily.
 print(reading.humidity, reading.temperature)
 
@@ -46,6 +46,9 @@ print(reading.humidity, reading.temperature)
 humidity, temperature = sensor.read_retry()
 print(humidity, temperature)
 ```
+
+The retry count is the number of additional attempts after the first read.
+GPIO pins are BCM numbers from 0 to 31.
 
 Functional endpoint:
 ```Python
