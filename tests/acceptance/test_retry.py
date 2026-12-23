@@ -84,6 +84,27 @@ class ConfiguredSensor(RetryContract, SensorRig):
         super().setUp()
         self.request = self.sensor().read_retry
 
+    def test_one_call_override_preserves_the_sensor_retry_settings(self):
+        sensor = self.api.Sensor(
+            self.api.DHT22, pin=12,
+            retry_config=RetryConfig(retries=2, delay_seconds=3),
+        )
+        self.given(*([TIMEOUT] * 7), GOOD)
+
+        self.assert_sample(sensor.read_retry(), None, None)
+        self.assertEqual(self.starts, [0, 3, 6])
+
+        self.advance(2)
+        self.assert_sample(
+            sensor.read_retry(override_config=RetryConfig(retries=0)),
+            None, None,
+        )
+        self.assertEqual(self.starts, [0, 3, 6, 8])
+
+        self.advance(2)
+        self.assert_sample(sensor.read_retry(), None, None)
+        self.assertEqual(self.starts, [0, 3, 6, 8, 10, 13, 16])
+
 
 class ModelTiming(SensorRig):
     def test_each_published_model_observes_the_sampling_interval(self):
