@@ -1,15 +1,10 @@
-"""A DHT sensor connected to a Raspberry Pi."""
-
 from dataclasses import dataclass
-
-from .reading import Reading, _read, read_retry
 from .sensors import SensorType
+from .reading import Reading, read, read_retry
 
 
 @dataclass
 class Sensor:
-    """A DHT11, DHT22, or AM2302 sensor on a BCM GPIO pin from 0 to 31."""
-
     sensor: SensorType
     pin: int
 
@@ -25,20 +20,26 @@ class Sensor:
         self.sensor = SensorType(self.sensor)
 
     def read(self) -> Reading:
-        """Take a fresh sample in humidity percent and degrees Celsius.
-
-        A timeout or checksum error returns Reading(None, None). Hard driver
-        errors raise RuntimeError. Leave at least two seconds between reads
-        of the same sensor.
+        """Read DHT sensor of specified sensor type (DHT11, DHT22, or AM2302) on
+        specified pin and return a tuple of humidity (as a floating point value
+        in percent) and temperature (as a floating point value in Celsius). Note that
+        because the sensor requires strict timing to read and Linux is not a real
+        time OS, a result is not guaranteed to be returned!  In some cases this will
+        return the tuple (None, None) which indicates the function should be retried.
+        Note: the DHT sensor cannot be read faster than about once every 2 seconds.
         """
-        return _read(self.sensor.value, self.pin)
+        return read(self.sensor.value, self.pin)
 
-    def read_retry(self, retries: int = 15, delay_seconds: float = 2) -> Reading:
-        """Take a fresh sample and retry transient failures.
-
-        Retries count additional attempts after the first read and must be
-        non-negative. Delay at least two seconds between attempts. Exhausted
-        retries return Reading(None, None). Hard driver errors raise
-        RuntimeError immediately.
+    def read_retry(self, retries: int=15, delay_seconds: float|int = 2) -> Reading:
+        """Read DHT sensor of specified sensor type (DHT11, DHT22, or AM2302) on
+        specified pin and return a tuple of humidity (as a floating point value
+        in percent) and temperature (as a floating point value in Celsius).
+        Unlike the read function, this read_retry function will attempt to read
+        multiple times (up to the specified max retries, in addition to the initial
+        attempt) until a good reading can be found. If a good reading cannot be
+        found after the amount of retries, a tuple of (None, None) is returned.
+        Negative retry counts raise ValueError. The delay between retries is by
+        default 2 seconds, but can be overridden.
+        Note: the DHT sensor cannot be read faster than about once every 2 seconds.
         """
         return read_retry(self.sensor, self.pin, retries, delay_seconds)

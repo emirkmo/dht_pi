@@ -21,9 +21,3 @@
 from .reading import DHTResult, Reading, read, read_retry
 from .sensors import DHT11, DHT22, AM2302, SensorType
 from .sensor import Sensor
-
-
-__all__ = [
-    "AM2302", "DHT11", "DHT22", "DHTResult", "Reading",
-    "Sensor", "SensorType", "read", "read_retry",
-]

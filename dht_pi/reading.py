@@ -1,26 +1,15 @@
-"""Read DHT sensors through the Raspberry Pi GPIO driver."""
-
-import time
-from enum import IntEnum
-from typing import NamedTuple
-
+import time, enum
 from . import Raspberry_Pi_Driver as driver
+from typing import NamedTuple
 from .sensors import SensorType
 
 
 class Reading(NamedTuple):
-    """A sample in (humidity percent, temperature Celsius) order.
-
-    Both fields are None when a transient error prevents a reading.
-    """
-
     humidity: float | None
     temperature: float | None
 
 
-class DHTResult(IntEnum):
-    """Status codes returned by the native DHT driver."""
-
+class DHTResult(enum.IntEnum):
     DHT_SUCCESS = 0
     DHT_ERROR_TIMEOUT = -1
     DHT_ERROR_CHECKSUM = -2
@@ -29,45 +18,34 @@ class DHTResult(IntEnum):
 
 
 def read(sensor: SensorType | int, pin: int) -> Reading:
-    """Take a fresh sample from a sensor on a BCM GPIO pin.
-
-    Accepts a SensorType or its integer value. A timeout or checksum error
-    returns Reading(None, None). Hard driver errors raise RuntimeError.
-    Pin is an integer BCM GPIO number from 0 to 31. Leave at least two
-    seconds between successive reads of the same sensor.
-    """
+    """Functional implementation of Sensor.read (contains actual implementation)"""
     sensor_value = sensor.value if isinstance(sensor, SensorType) else sensor
     return _read(sensor_value, pin)
 
 
 def _read(sensor: int, pin: int) -> Reading:
+    # Get a reading from C driver code.
     result, humidity, temperature = driver.read(sensor, pin)
 
     match result:
         case DHTResult.DHT_SUCCESS:
             return Reading(humidity, temperature)
         case DHTResult.DHT_ERROR_CHECKSUM | DHTResult.DHT_ERROR_TIMEOUT:
+            # Transient Errros: Signal no result could be obtained, but the caller can retry.
             return Reading(None, None)
         case DHTResult.DHT_ERROR_GPIO:
             raise RuntimeError(
-                'Error accessing GPIO. If `/dev/gpiomem` does not exist '
-                'run this program as root or sudo.'
-            )
+            'Error accessing GPIO. If `/dev/gpiomem` does not exist '
+            'run this program as root or sudo.')
         case _:
-            raise RuntimeError(f"Error calling DHT driver read: {result}")
+            # Some kind of error occured.
+            raise RuntimeError('Error calling DHT test driver read: {0}'.format(result))
 
 
 def read_retry(
-    sensor: SensorType | int, pin: int, retries: int = 15, delay_seconds: float = 2
+    sensor: SensorType | int, pin: int, retries: int = 15, delay_seconds: float | int = 2
 ) -> Reading:
-    """Take a fresh sample, retrying timeouts and checksum errors.
-
-    Retries are additional attempts after the first read. Delay at least two
-    seconds between attempts. Negative retry counts and shorter delays raise
-    ValueError. Exhausted retries return Reading(None, None). Hard driver
-    errors raise RuntimeError immediately. Pin is converted with int(),
-    allowing values such as "12", as in Sensor construction.
-    """
+    """Functional implementation of Sensor.read_retry  (contains actual implementation)"""
     if retries < 0:
         raise ValueError("Retries must be non-negative.")
     if not delay_seconds >= 2:
