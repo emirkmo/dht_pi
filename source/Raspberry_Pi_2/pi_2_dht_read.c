@@ -20,6 +20,7 @@
 // SOFTWARE.
 #include <stdbool.h>
 #include <stdlib.h>
+#include <time.h>
 
 #include "pi_2_dht_read.h"
 #include "pi_2_mmio.h"
@@ -34,6 +35,19 @@
 // the first pulse is a constant 50 microsecond pulse, with 40 pulses to represent
 // the data afterwards.
 #define DHT_PULSES 41
+
+// Allow up to 200 us for the DHT22 to respond after release, with extra margin.
+#define DHT_RESPONSE_TIMEOUT_NS INT64_C(250000)
+
+static bool response_timed_out(const struct timespec* released) {
+  struct timespec now;
+  if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) {
+    return true;
+  }
+  int64_t elapsed_ns = (int64_t)(now.tv_sec - released->tv_sec) * INT64_C(1000000000)
+      + now.tv_nsec - released->tv_nsec;
+  return elapsed_ns >= DHT_RESPONSE_TIMEOUT_NS;
+}
 
 int pi_2_dht_read(int type, int pin, float* humidity, float* temperature) {
   // Validate humidity and temperature arguments and set them to zero.
@@ -69,21 +83,30 @@ int pi_2_dht_read(int type, int pin, float* humidity, float* temperature) {
   pi_2_mmio_set_low(pin);
   busy_wait_milliseconds(20);
 
-  // Set pin at input.
+  struct timespec released;
+  int clock_status = clock_gettime(CLOCK_MONOTONIC, &released);
   pi_2_mmio_set_input(pin);
-  // Let the released line settle before looking for the sensor's response.
-  // The shorter wait caused repeatable checksum errors on a Pi 3B+ with a DHT22.
-  for (volatile int i = 0; i < 500; ++i) {
+  if (clock_status != 0) {
+    set_default_priority();
+    return DHT_ERROR_TIMEOUT;
   }
 
-  // Wait for DHT to pull pin low.
-  uint32_t count = 0;
-  while (pi_2_mmio_input(pin)) {
-    if (++count >= DHT_MAXCOUNT) {
-      // Timeout waiting for response.
+  // Observe the pull-up taking the line high before waiting for the reply.
+  while (!pi_2_mmio_input(pin)) {
+    if (response_timed_out(&released)) {
       set_default_priority();
       return DHT_ERROR_TIMEOUT;
     }
+  }
+  while (pi_2_mmio_input(pin)) {
+    if (response_timed_out(&released)) {
+      set_default_priority();
+      return DHT_ERROR_TIMEOUT;
+    }
+  }
+  if (response_timed_out(&released)) {
+    set_default_priority();
+    return DHT_ERROR_TIMEOUT;
   }
 
   // Record pulse widths for the expected result bits.
