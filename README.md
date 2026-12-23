@@ -103,6 +103,16 @@ room = Sensor(DHT22, 12, driver=driver)
 print(room.read())
 ```
 
+## Example application and releases
+
+The independently packaged [Pi reader](applications/pi_reader/README.md) shows
+how to develop with simulated readings on a workstation, build an application
+wheel, and install it on a Pi with the platform-appropriate library dependency.
+It is maintained in this repository but excluded from the published library.
+
+See [Building and releasing](RELEASING.md) for CI, library release tags and
+the application's separate release process.
+
 ## Original Author
 
 Adafruit invests time and resources providing this open source code, please

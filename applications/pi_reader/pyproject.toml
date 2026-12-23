@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dht-pi-reader"
+version = "0.1.0"
+description = "A small Raspberry Pi temperature and humidity reader using dht-pi"
+requires-python = ">=3.11"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["dht-pi>=1.0.0rc1,<2"]
+
+[project.scripts]
+pi-reader = "pi_reader:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
