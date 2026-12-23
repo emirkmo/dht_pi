@@ -20,7 +20,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@v6
         with:
@@ -30,19 +29,19 @@ jobs:
       - name: Build source distribution
         id: sdist
         run: |
-          uv build --sdist
-          shopt -s failglob
-          files=(dist/dht_pi-*.tar.gz)
-          test "${#files[@]}" -eq 1
-          version=${files[0]#dist/dht_pi-}
-          version=${version%.tar.gz}
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            test "$version" = "${GITHUB_REF#refs/tags/v}"
-          elif [[ "$version" != *.dev* ]]; then
-            # A delayed master build may run after a release tag was pushed.
-            # It still verifies the exact commit, whose version now comes from Git.
-            git tag --points-at HEAD | grep -Fx "v$version"
+            [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+            version=${GITHUB_REF_NAME#v}
+            build_source=$(mktemp -d)
+            trap 'rm -rf -- "$build_source"' EXIT
+            git archive HEAD | tar -xf - -C "$build_source"
+            sed -i -E "s/^version = \"[^\"]+\"$/version = \"$version\"/" "$build_source/pyproject.toml"
+            uv build --sdist --out-dir "$PWD/dist" "$build_source"
+          else
+            version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+            uv build --sdist
           fi
+          test -f "dist/dht_pi-$version.tar.gz"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Generate API reference
         run: |
