@@ -1,0 +1,63 @@
+name: Build and verify ARM64 wheels
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Build source distribution
+        run: uv build --sdist
+      - name: Build and test CPython 3.11–3.14 wheels
+        env:
+          CIBW_ARCHS_LINUX: aarch64
+          CIBW_BUILD: "cp31[1-4]-manylinux_aarch64"
+          CIBW_MANYLINUX_AARCH64_IMAGE: manylinux_2_28
+          CIBW_TEST_COMMAND: |
+            python -I - <<'PY'
+            from importlib.machinery import ExtensionFileLoader
+            from importlib.metadata import version
+            from pathlib import Path
+            from unittest.mock import patch
+            import os
+            import platform
+            import struct
+            import sys
+            import dht_pi
+            from dht_pi import DHT22, Sensor, Raspberry_Pi_Driver as native
+            from dht_pi.drivers.scripted import ScriptedDriver
+
+            assert platform.machine() == "aarch64"
+            assert struct.calcsize("P") == 8
+            assert version("dht-pi") == os.environ["EXPECTED_VERSION"]
+            package = Path(dht_pi.__file__).parent
+            assert package.is_relative_to(Path(sys.prefix))
+            assert (package / "py.typed").is_file()
+            assert isinstance(native.__loader__, ExtensionFileLoader)
+            with patch.object(native, "read", return_value=(0, 51.0, 22.0)) as acquire:
+                assert Sensor(DHT22, pin=12).read_retry() == (51.0, 22.0)
+                acquire.assert_called_once_with(22, 12)
+            driver = ScriptedDriver((0, None, 21.5))
+            assert Sensor(DHT22, pin=12, driver=driver).read_retry() == (None, 21.5)
+            PY
+        run: |
+          test "$(uname -m)" = aarch64
+          export CIBW_ENVIRONMENT="EXPECTED_VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          uvx cibuildwheel@4.4.0 --output-dir wheelhouse dist/*.tar.gz
+          test "$(find wheelhouse -name '*.whl' | wc -l)" -eq 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arm64-wheels-${{ github.sha }}
+          path: |
+            dist/*.tar.gz
+            wheelhouse/*.whl
+          if-no-files-found: error

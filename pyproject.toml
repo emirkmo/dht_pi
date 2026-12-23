@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dht-pi"
-version = "0.1.3"
+version = "1.0.0rc1"
 description = "DHT11, DHT22, and AM2302 temperature and humidity sensor reading library for Raspberry Pi"
 readme = "README.md"
 license = { text = "MIT" }
@@ -28,5 +28,7 @@ Repository = "https://github.com/emirkmo/dht-pi"
 Issues = "https://github.com/emirkmo/dht-pi/issues"
 
 [tool.setuptools]
-# Explicitly include the dht_pi package
-packages = ["dht_pi"]
+packages = ["dht_pi", "dht_pi.drivers", "dht_pi.sensor", "dht_pi.types"]
+
+[tool.setuptools.package-data]
+dht_pi = ["py.typed"]

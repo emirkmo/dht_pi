@@ -1,3 +1,5 @@
+"""Public API for configuring DHT sensors and reading humidity and temperature."""
+
 # Copyright (c) 2014 Adafruit Industries
 # Author: Tony DiCola
 
@@ -18,6 +20,14 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
-from .reading import DHTResult, Reading, read, read_retry
-from .sensors import DHT11, DHT22, AM2302, SensorType
-from .sensor import Sensor
+
+from .retry import RetryConfig
+from .reading import DHTResult, Reading
+from .sensor.sensor import Sensor
+from .types.interfaces import Driver
+from .sensor.dht_sensors import AM2302, DHT11, DHT22, SensorType
+
+__all__ = [
+    "Sensor", "SensorType", "DHT11", "DHT22", "AM2302",
+    "Reading", "DHTResult", "Driver", "RetryConfig",
+]
