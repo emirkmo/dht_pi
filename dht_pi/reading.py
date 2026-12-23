@@ -60,7 +60,7 @@ def read_retry(
     reading = _read(sensor_value, pin_value)
     for _ in range(retries):
         if reading.humidity is not None and reading.temperature is not None:
-            break
+            return reading
         time.sleep(delay_seconds)
         reading = _read(sensor_value, pin_value)
     return reading
