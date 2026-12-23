@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+
 from ..types.interfaces import Response
 
 
@@ -7,8 +9,8 @@ class ScriptedDriver:
     Reading past the last response raises AssertionError.
     """
 
-    def __init__(self, *responses: Response):
-        self.responses = iter(responses)
+    def __init__(self, *responses: Response) -> None:
+        self.responses: Iterator[Response] = iter(responses)
         self.requests: list[tuple[int, int]] = []
 
     def read(self, model: int, pin: int, /) -> Response:
