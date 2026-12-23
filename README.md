@@ -65,9 +65,8 @@ The generated API reference is attached as `api-reference.md` to each
 Each pull request and push to `master` runs the mocked API tests and verifies
 the source distribution and CPython 3.11–3.14 ARM64 wheels. Find the tested
 files, generated API reference, and `SHA256SUMS` in the workflow artifact
-named `build-<commit-sha>`. Builds before the first release tag use
-`0.1.4.dev0`. After the first release tag, commits without a release tag use
-a development version based on the most recent matching tag.
+named `build-<commit-sha>`. Local and ordinary CI builds use the fixed
+development version `0.0.0.dev0`. The commit SHA identifies the CI build.
 
 Before tagging `v0.1.4`, download the candidate artifact from a successful
 `master` run and confirm repeated DHT22 readings on a Pi 3B+ running a 64-bit OS.
@@ -95,8 +94,9 @@ git tag -a v0.1.4 <commit-sha> -m "Release dht-pi 0.1.4"
 git push origin refs/tags/v0.1.4
 ```
 
-The tag workflow rebuilds and tests the tagged commit, attaches the tested
-files to a GitHub draft, and publishes the Python distributions through PyPI
+The tag workflow sets the release version in a temporary build copy, then
+builds and tests the distributions. It attaches the tested files to a GitHub
+draft and publishes the Python distributions through PyPI
 Trusted Publishing. Approve the `pypi` environment deployment when GitHub
 requests review. The workflow publishes the immutable GitHub release after
 the PyPI file set matches the staged checksums and an ARM64 install succeeds.
