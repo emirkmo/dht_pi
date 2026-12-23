@@ -27,7 +27,7 @@ jobs:
           python-version: "3.12"
       - name: Run mocked API tests
         run: uv run --locked python -m unittest discover -s tests -v
-      - name: Check library and application typing
+      - name: Check library typing
         run: uvx pyright@1.1.414
       - name: Build source distribution
         id: sdist
@@ -148,54 +148,9 @@ jobs:
           uv build --wheel --python /usr/bin/python3 --out-dir wheelhouse "${sdist[0]}"
           bash "$script" /usr/bin/python3 "$VERSION" wheelhouse
 
-  application:
-    needs: [source, wheels]
-    strategy:
-      matrix:
-        include:
-          - arch: aarch64
-            runner: ubuntu-24.04-arm
-          - arch: x86_64
-            runner: ubuntu-24.04
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@v6
-        with:
-          python-version: "3.12"
-      - uses: actions/download-artifact@v4
-        with:
-          name: wheels-${{ matrix.arch }}-${{ github.sha }}
-          path: wheelhouse
-      - name: Build the independent application from its sdist
-        run: |
-          uv build --sdist --out-dir app-dist applications/pi_reader
-          uv build --wheel --out-dir app-dist app-dist/*.tar.gz
-      - name: Exercise the installed application against this library build
-        env:
-          VERSION: ${{ needs.source.outputs.version }}
-        run: |
-          uv venv --python 3.12 /tmp/reader
-          uv pip install --python /tmp/reader/bin/python --no-index --no-build --find-links wheelhouse "dht-pi==$VERSION"
-          # Development builds use 0.0.0.dev0. Override only the dependency
-          # resolution here so the example exercises this commit's library.
-          uv pip install --python /tmp/reader/bin/python --no-deps app-dist/*.whl
-          cd /tmp
-          /tmp/reader/bin/pi-reader --simulate
-          /tmp/reader/bin/python -I -m unittest discover -s "$GITHUB_WORKSPACE/applications/pi_reader/tests" -v
-      - uses: actions/upload-artifact@v4
-        if: matrix.arch == 'x86_64'
-        with:
-          name: pi-reader-${{ github.sha }}
-          path: app-dist/
-          if-no-files-found: error
-          overwrite: true
-
   artifacts:
     runs-on: ubuntu-latest
-    needs: [source, wheels, debian, application]
+    needs: [source, wheels, debian]
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:

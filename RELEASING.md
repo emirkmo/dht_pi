@@ -1,22 +1,14 @@
 # Building and releasing
 
-The library and example application share this repository, but are independent
-Python projects. The root publishes `dht-pi`; `applications/pi_reader` builds
-`dht-pi-reader`. The application depends on the published library. Neither its
-source nor its wheel is bundled in a library release.
-
-## Library
-
 Pull requests and master pushes run the behavior suite and Pyright, generate
 an API reference, and build a source distribution. Native ARM64 and x86-64
 runners build CPython 3.11–3.14 manylinux_2_28 wheels from that distribution.
 Each wheel is installed outside the checkout and tested. ARM64 Debian bookworm
 and trixie also check their system Python and rebuilding the sdist without Git.
-The example application is built separately and exercised on both architectures.
 No physical GPIO acquisition takes place in CI.
 
 The final library bundle is named `build-COMMIT_SHA` and contains eight wheels,
-one sdist, the API reference and SHA256SUMS. The application has its own artifact.
+one sdist, the API reference and SHA256SUMS.
 The checked-in library version is `0.0.0.dev0`, for development builds only.
 
 To release:
@@ -50,13 +42,3 @@ Candidate installation is explicit:
 ```sh
 uv add dht-pi==1.0.0rc3
 ```
-
-## Reference application
-
-See [the Pi reader guide](applications/pi_reader/README.md) for development,
-simulation and workstation-to-Pi deployment. Once a compatible library is on
-PyPI, push an independent tag such as `pi-reader-v0.1.0`. Application tags
-cannot trigger library publishing. They build a pure Python wheel and sdist,
-resolve the published library without building it, and test installation on
-both architectures before creating a separate GitHub release. The application
-is not uploaded to PyPI. Its tag supplies its version in a temporary build copy.

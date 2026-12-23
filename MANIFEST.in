@@ -1,4 +1,2 @@
 include README.md
 recursive-include source *
-prune applications
-prune .github

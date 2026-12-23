@@ -19,7 +19,6 @@ cp -r "$repository/tests" tests
 cp -r "$repository/source" source
 mkdir -p .github
 cp -r "$repository/.github/scripts" .github/scripts
-cp -r "$repository/applications" applications
 cp "$repository/README.md" "$repository/pyproject.toml" \
   "$repository/setup.py" "$repository/MANIFEST.in" "$repository/LICENSE" .
 venv/bin/python -I - <<'PY'

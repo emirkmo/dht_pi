@@ -1,5 +1,5 @@
 {
-  "include": ["dht_pi", "applications/pi_reader/src", "tests/typing_checks/consumer_types.py"],
+  "include": ["dht_pi", "tests/typing_checks/consumer_types.py"],
   "pythonVersion": "3.11",
   "typeCheckingMode": "basic",
   "reportUnnecessaryTypeIgnoreComment": "error",
