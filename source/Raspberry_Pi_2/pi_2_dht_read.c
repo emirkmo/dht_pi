@@ -71,8 +71,9 @@ int pi_2_dht_read(int type, int pin, float* humidity, float* temperature) {
 
   // Set pin at input.
   pi_2_mmio_set_input(pin);
-  // Need a very short delay before reading pins or else value is sometimes still low.
-  for (volatile int i = 0; i < 50; ++i) {
+  // Let the released line settle before looking for the sensor's response.
+  // The shorter wait caused repeatable checksum errors on a Pi 3B+ with a DHT22.
+  for (volatile int i = 0; i < 500; ++i) {
   }
 
   // Wait for DHT to pull pin low.
