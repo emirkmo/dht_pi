@@ -1,0 +1,90 @@
+name: Build and release the Pi reader example
+
+on:
+  pull_request:
+    paths: ["applications/**", "MANIFEST.in", "pyrightconfig.json", ".github/workflows/application.yml"]
+  push:
+    branches: [master]
+    tags: ["pi-reader-v*"]
+    paths: ["applications/**", "MANIFEST.in", "pyrightconfig.json", ".github/workflows/application.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Check an application release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          git merge-base --is-ancestor HEAD origin/master
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("applications/pi_reader/pyproject.toml", "rb"))["project"]["version"])')
+          test "$GITHUB_REF_NAME" = "pi-reader-v$version"
+      - name: Check typing
+        run: uvx pyright@1.1.414
+      - name: Build the independent application from its sdist
+        run: |
+          uv build --sdist --out-dir app-dist applications/pi_reader
+          uv build --wheel --out-dir app-dist app-dist/*.tar.gz
+          cd app-dist
+          sha256sum -- *.whl *.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pi-reader-${{ github.sha }}
+          path: app-dist/
+          if-no-files-found: error
+
+  verify:
+    needs: build
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: pi-reader-${{ github.sha }}
+          path: app-dist
+      - name: Install as a downstream user and exercise the app
+        run: |
+          cd app-dist
+          sha256sum --check SHA256SUMS
+          uv tool install --prerelease=allow ./*.whl
+          cd /tmp
+          pi-reader --simulate
+          "$(uv tool dir)/dht-pi-reader/bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/applications/pi_reader/tests" -v
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/pi-reader-v')
+    needs: [build, verify]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pi-reader-${{ github.sha }}
+          path: app-dist
+      - name: Publish the application on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd app-dist
+          sha256sum --check SHA256SUMS
+          prerelease=()
+          if [[ "$GITHUB_REF_NAME" == *rc* ]]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "${prerelease[@]}" ./*.whl ./*.tar.gz SHA256SUMS

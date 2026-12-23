@@ -52,7 +52,8 @@ the previous request completes, including any retries. Timeout and checksum
 failures print "Sensor reading unavailable."; available partial measurements
 are still printed. GPIO access failures raise the library's exception.
 
-Maintainers can push `pi-reader-v0.1.0` to build and test an application release
-on both architectures. Its wheels and source distribution go to its own GitHub
+Maintainers can push `pi-reader-v0.1.0` (matching the application version in
+its `pyproject.toml`) to build and test an application release on both
+architectures. Its wheels and source distribution go to its own GitHub
 release, not PyPI. A Pi can install the wheel's GitHub download URL directly
 with `uv tool install --prerelease=allow URL`.
