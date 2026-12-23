@@ -22,7 +22,7 @@ The checked-in library version is `0.0.0.dev0`, for development builds only.
 To release:
 
 1. Merge the changes and wait for **Build and verify** to pass on that master commit.
-2. Push a tag such as `v1.0.0rc2`, or `v1.0.0` for a stable release.
+2. Push a new tag such as `v1.0.0rc3`, or `v1.0.0` for a stable release.
 3. Approve the `pypi` environment deployment if approval is required.
 
 The tag supplies the version in a temporary copy of `pyproject.toml`. The
@@ -48,7 +48,7 @@ and replace the files under the same version.
 Candidate installation is explicit:
 
 ```sh
-uv add dht-pi==1.0.0rc2
+uv add dht-pi==1.0.0rc3
 ```
 
 ## Reference application
