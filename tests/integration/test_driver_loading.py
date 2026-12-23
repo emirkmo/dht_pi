@@ -1,13 +1,14 @@
 """Feature I. Each scenario starts without a cached package or native module."""
 
 from pathlib import Path
+from importlib.util import find_spec
 import subprocess
 import sys
 import textwrap
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(find_spec("dht_pi").origin).resolve().parent.parent
 PROBE = """
 import sys
 from unittest.mock import patch

@@ -1,0 +1,93 @@
+name: Release the Pi reader application
+
+on:
+  push:
+    tags: ["pi-reader-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Require a tested commit on master
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit=$(git rev-parse HEAD)
+          git merge-base --is-ancestor "$commit" origin/master
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=master&event=push&status=success&head_sha=$commit" --jq .total_count)
+          test "$runs" -gt 0
+      - name: Build the tagged application, independently of the library
+        run: |
+          python3 .github/scripts/build_source.py --project applications/pi_reader --tag-prefix pi-reader-v --tag "$GITHUB_REF_NAME" --out-dir app-dist
+          uv build --wheel --out-dir app-dist app-dist/*.tar.gz
+          cd app-dist
+          sha256sum -- *.whl *.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pi-reader-release-${{ github.sha }}
+          path: app-dist/
+          if-no-files-found: error
+          overwrite: true
+
+  verify:
+    needs: build
+    strategy:
+      matrix:
+        include:
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+          - arch: x86_64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: pi-reader-release-${{ github.sha }}
+          path: app-dist
+      - name: Install as a downstream user, resolving a published library wheel
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          cd app-dist
+          sha256sum --check SHA256SUMS
+          uv tool install --no-build --prerelease=allow ./*.whl
+          pi-reader --simulate
+
+  release:
+    needs: [build, verify]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pi-reader-release-${{ github.sha }}
+          path: app-dist
+      - name: Attach the application distributions to their own GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd app-dist
+          sha256sum --check SHA256SUMS
+          prerelease=()
+          if [[ "$GITHUB_REF_NAME" == *rc* ]]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "${prerelease[@]}" ./*.whl ./*.tar.gz SHA256SUMS
