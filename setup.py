@@ -1,4 +1,4 @@
-from setuptools import setup, Extension
+from setuptools import Extension, setup
 
 
 # Compile the C extensions for the Raspberry Pi 2+ (works on Pi 2, 3, 4, etc.)
