@@ -38,7 +38,7 @@ jobs:
             sed -i -E "s/^version = \"[^\"]+\"$/version = \"$version\"/" "$build_source/pyproject.toml"
             uv build --sdist --out-dir "$PWD/dist" "$build_source"
           else
-            version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+            version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
             uv build --sdist
           fi
           test -f "dist/dht_pi-$version.tar.gz"
