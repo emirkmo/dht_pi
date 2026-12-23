@@ -103,6 +103,11 @@ room = Sensor(DHT22, 12, driver=driver)
 print(room.read())
 ```
 
+## Releases
+
+See [Building and releasing](RELEASING.md) for CI, library release tags and
+the application's separate release process.
+
 ## Original Author
 
 Adafruit invests time and resources providing this open source code, please

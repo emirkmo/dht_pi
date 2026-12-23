@@ -1,0 +1,22 @@
+loaders:
+  - type: python
+    search_path: [.]
+    modules:
+      - dht_pi.sensor.sensor
+      - dht_pi.sensor.dht_sensors
+      - dht_pi.reading
+      - dht_pi.retry
+      - dht_pi.types.interfaces
+      - dht_pi.drivers.scripted
+processors:
+  - type: filter
+    documented_only: false
+    expression: not name.startswith('_') and type(obj).__name__ != 'Indirection' and default()
+    skip_empty_modules: true
+  - type: smart
+  - type: crossref
+renderer:
+  type: markdown
+  render_module_header: true
+  render_typehint_in_data_header: true
+  classdef_code_block: false

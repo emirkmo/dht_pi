@@ -1,6 +1,7 @@
 """I10. Install the candidate wheel as an ordinary consumer on a supported host."""
 
 from pathlib import Path
+from importlib.util import find_spec
 import shutil
 import subprocess
 import sys
@@ -9,6 +10,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+PACKAGE = Path(find_spec("dht_pi").origin).resolve().parent
 
 
 class BundledDriver(unittest.TestCase):
@@ -21,9 +23,9 @@ class BundledDriver(unittest.TestCase):
             source.mkdir()
             for name in ("pyproject.toml", "setup.py", "MANIFEST.in", "README.md", "LICENSE"):
                 shutil.copy(ROOT / name, source)
-            for name in ("dht_pi", "source"):
-                shutil.copytree(ROOT / name, source / name,
-                                ignore=shutil.ignore_patterns("*.so", "__pycache__"))
+            shutil.copytree(PACKAGE, source / "dht_pi",
+                            ignore=shutil.ignore_patterns("*.so", "__pycache__"))
+            shutil.copytree(ROOT / "source", source / "source")
 
             subprocess.run(
                 ["uv", "build", "--wheel", "--python", sys.executable,
@@ -35,7 +37,7 @@ class BundledDriver(unittest.TestCase):
             )
             subprocess.run(
                 ["uv", "add", "--python", sys.executable,
-                 "--no-index", "--find-links", wheels, "--no-build", "dht-pi"],
+                 "--no-index", "--find-links", wheels, "--no-build", "--prerelease=allow", "dht-pi"],
                 cwd=project, check=True,
             )
             subprocess.run(
